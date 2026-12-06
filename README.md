@@ -46,20 +46,11 @@ npm run dev:emu
 
 La app queda en http://localhost:5173 y la consola de los emuladores en http://localhost:4000.
 
-### Con un proyecto real de Firebase
+### Publicarla para usarla de verdad
 
-1. Crear un proyecto en la [consola de Firebase](https://console.firebase.google.com/).
-2. Activar **Authentication → Email/contraseña** y crear una base **Firestore**.
-3. Registrar una app web y copiar su configuración en `.env.local` (ver `.env.example`).
-4. Poner el ID del proyecto en `.firebaserc` y publicar las reglas y la app:
-
-```bash
-npx firebase login
-```
-
-```bash
-npm run deploy
-```
+La guía paso a paso (crear el proyecto de Firebase, configurar `.env.local` y publicar con `npm run deploy`)
+está en [`docs/PUESTA-EN-MARCHA.md`](docs/PUESTA-EN-MARCHA.md). La guía para quien usa la app (instalarla en
+el celular, pasar lista, notas y estadísticas) está en [`docs/GUIA-DE-USO.md`](docs/GUIA-DE-USO.md).
 
 ## Tests
 

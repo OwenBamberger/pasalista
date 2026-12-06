@@ -1,0 +1,115 @@
+# Guía de uso de Pasalista
+
+Pasalista sirve para pasar lista en todos tus cursos, anotar tus propias inasistencias, cargar notas y sacar
+estadísticas en PDF. **Funciona sin internet.**
+
+## 1. Instalar la app en el celular
+
+Abrí el link que te pasaron (por ejemplo, `https://pasalista-marta.web.app`).
+
+**Android (Chrome):**
+1. Tocá el menú **⋮** (arriba a la derecha).
+2. Tocá **Instalar app** (o **Agregar a pantalla principal**) y confirmá.
+3. Aparece el ícono de Pasalista junto a tus otras aplicaciones.
+
+**iPhone (Safari):**
+1. Tocá el botón **Compartir** (el cuadrado con la flecha para arriba).
+2. Tocá **Agregar a inicio** y después **Agregar**.
+
+De ahí en adelante, abrila siempre desde ese ícono.
+
+## 2. Crear la cuenta
+
+1. Abajo, donde dice *¿No tenés cuenta?*, tocá **Creá una**. Completá tu nombre, tu email y una contraseña
+   (al menos 6 caracteres) y tocá **Crear cuenta**.
+2. La sesión queda abierta: no hace falta volver a poner la contraseña cada vez.
+3. Si te la olvidás, en la pantalla de ingreso tocá **¿Olvidaste tu contraseña?** y te llega un mail
+   (si no aparece, mirá en Spam).
+
+## 3. Sin internet, no pasa nada
+
+Arriba a la derecha hay un aviso:
+
+- **Guardado**: todo está en la nube.
+- **Sincronizando…**: está enviando lo último que cargaste.
+- **Sin conexión**: podés seguir usando la app normalmente. Lo que cargues queda guardado en el celular y se
+  envía solo cuando vuelva la señal.
+
+⚠️ No cierres sesión ni borres la app mientras diga **"Sin conexión · cambios sin enviar"**.
+
+## 4. Crear un curso
+
+Menú **☰** → **Mis cursos** → **Nuevo curso**:
+
+1. **Nombre del curso** (por ejemplo, *3° B*), materia y escuela.
+2. **Primer día** y **último día de clases**.
+3. **Horarios:** el día, la hora y cuántos minutos dura cada clase. Si tiene clase dos días, agregá otro horario.
+4. **Cómo se cuentan las clases:**
+   - *Cada hora cuenta como una clase*: una clase de 2 horas vale 2.
+   - *Cada día cuenta como una clase*: vale 1, dure lo que dure.
+5. Abajo se ve cuántas clases tendrá el año. Tocá **Crear curso**.
+
+**Alumnos:** dentro del curso, en la pestaña **Alumnos**:
+- **Pegar lista**: copiá los nombres desde Google Classroom (o de donde sea), uno por renglón, y pegalos.
+  Antes de agregarlos te muestra cómo quedan.
+- **Agregar alumno**: de a uno.
+- Si un alumno se va o llega a mitad de año, tocalo y completá **Dejó el curso el** o **Se incorporó el**.
+  Así no le cuentan faltas de cuando no estaba.
+
+## 5. Pasar lista (todos los días)
+
+1. Abrí la app. En **Página principal**, en **Hoy**, están las clases del día. Tocá la que corresponde.
+2. **Todos aparecen presentes.** Tocá sólo a quienes faltaron (se ponen en rojo).
+3. Tocá **Confirmar asistencia**. Listo.
+
+Si **no hubo clase**, en *¿Qué pasó en esta clase?* elegí:
+- **Docente ausente** y la causa: por enfermedad, por causas privadas, por otras causas o injustificada.
+- **Paro / feriado**: cuenta como clase prevista, pero no como clase dada.
+
+**¿Te olvidaste algún día?** En la página principal aparece **"Te olvidaste de pasar lista"** con los días
+pendientes. Tocá cada uno y completalo.
+
+**Para corregir un día anterior**, entrá al curso → pestaña **Calendario** → tocá el día.
+Ahí podés cambiar la asistencia o tocar **Deshacer registro**.
+
+## 6. Cambios en el horario
+
+- **Cambió el horario a mitad de año:** curso → **Configuración** → en el horario, el menú **⋮** →
+  **Cambiar a partir de una fecha…**. Las clases anteriores no se tocan.
+- **Una clase de recuperación o extra:** curso → **Calendario** → **Agregar clase extra** (o tocá un día sin clase).
+- **Una clase que se pasó a otro día:** en la asistencia de esa clase, tocá **⋯** (al lado de la fecha) →
+  **Mover a otro día**. La original deja de contar y se cuenta la nueva. Se puede deshacer desde el mismo menú.
+
+## 7. Receso invernal
+
+Menú **☰** → **Calendario** → **Marcar receso** → elegí desde y hasta → **Guardar**.
+Vale para todos los cursos a la vez: esos días no cuentan ni como clases previstas ni como dadas.
+
+## 8. Notas
+
+Curso → pestaña **Notas**. Es una planilla: tocá una celda, escribí y pasá a la siguiente.
+
+- **Pre-notas:** escribí lo que uses en ese curso (TAD, TMD, A, D…).
+- **Notas:** números, con coma (por ejemplo, *7,5*). El promedio se calcula solo.
+- Con **Agregar columna** o el **⋮** de cada columna podés agregar, renombrar o borrar columnas.
+  **Usar como plantilla** hace que los cursos nuevos arranquen con esas mismas columnas.
+
+## 9. Estadísticas y PDF
+
+- **De un curso:** dentro del curso, botón **Estadísticas** (arriba). Elegí **Todo el año**, **1.er cuatr.**
+  o **2.º cuatr.**
+  - **Del curso**: clases previstas, dadas, tus inasistencias por causa con fechas, paros y feriados, y el calendario coloreado.
+  - **Por alumno**: asistencias, inasistencias (tocando el número se ven las fechas), porcentaje y notas.
+  - **Descargar PDF** para imprimir o mandar, y **Planilla** para abrir en Excel.
+- **De todos los cursos juntos:** menú **☰** → **Estadísticas**. Incluye **Mis inasistencias**, con todas tus
+  faltas por causa y por día.
+
+La fecha en que termina el 1.er cuatrimestre se cambia en **Configuración** del curso
+(por defecto, el 31 de julio).
+
+## 10. Fin de año
+
+1. Si el curso sigue el año que viene: **Configuración** → **Duplicar curso**. Copia los horarios, las columnas
+   de notas y, si querés, la lista de alumnos (sin notas ni faltas).
+2. Después, en el curso viejo: **Configuración** → **Archivar**. Deja de aparecer en la página principal, pero
+   no se borra nada: está en **Cursos archivados** y sus estadísticas se pueden seguir viendo.
