@@ -1,0 +1,275 @@
+# Pasalista — Análisis, sugerencias y plan
+
+> Documento de diseño. Creado el 05/12/2026; actualizado el 06/12/2026 con las decisiones confirmadas.
+>
+> **Estado:** Fase 0 (base) y Fase 1 (MVP de asistencia) implementadas. Próxima: Fase 2 (notas, estadísticas y PDF).
+
+---
+
+## 1. Resumen del producto
+
+Pasalista es una app multi-docente (cualquier materia) para:
+
+1. **Tomar asistencia diaria** por curso (alumnos y docente) y registrar clases no dadas (paro, feriado).
+2. **Gestionar cursos**: alumnos, horarios con vigencia, colores, archivado.
+3. **Registrar notas** cuatrimestrales configurables (conceptuales y numéricas).
+4. **Obtener estadísticas** del curso y de cada alumno, exportables a PDF.
+5. **Ver calendarios** (por curso, general mensual y anual).
+
+Usuarios: tu madre y docentes amigos → cada docente tiene su cuenta y sólo ve sus datos.
+
+---
+
+## 2. Análisis: los puntos difíciles
+
+La mayor parte de la app es CRUD estándar. La complejidad real está en cuatro lugares:
+
+### 2.1 Horarios con historial (lo más delicado)
+"Martes 17 hs, 1 h, del 10/03 al 05/12" es una **regla de recurrencia**, y cada martes concreto
+es una **clase (sesión)**. Si se mezclan ambos conceptos, cambiar el horario en julio rompe el historial.
+
+**Solución:**
+- `franjas_horarias` (reglas) con **vigencia** (`vigente_desde`, `vigente_hasta`).
+  Cambiar un horario a futuro = cerrar la franja vieja en la fecha X y crear una nueva desde X.
+- `clases` (sesiones concretas) que **copian** fecha, hora y duración al generarse.
+  Una clase pasada nunca se recalcula: su duración y estado quedan congelados.
+- Al cambiar una regla, sólo se regeneran las clases **futuras que no tienen datos cargados**.
+- Además: clases **extra/recuperación** puntuales y **mover una clase puntual** sin tocar la regla.
+
+### 2.2 Cálculo de "clases" (unidades)
+- Modo A (por defecto) "por hora": `unidades = ceil(minutos / 60)` → 15–60 min = 1; 61–120 = 2; 121–180 = 3…
+- Modo B "por día": cada clase = 1 unidad, dure lo que dure.
+- Hay que definir qué pasa con clases de **menos de 15 min** (propuesta: 1 unidad, o no permitirlo).
+- Las unidades se guardan en cada clase al generarla (si se cambia el modo del curso, se recalcula todo,
+  avisando).
+
+**Decidido:** si un día vale 2 unidades y el alumno falta, son **2 inasistencias** (la falta pesa lo mismo que la clase,
+así el porcentaje es coherente con las clases reales).
+
+Implementación: las unidades **no** se guardan; se calculan desde la duración guardada de cada clase y el modo del curso
+(`src/domain/units.ts`). Así, cambiar el modo de conteo recalcula todo de forma consistente.
+
+### 2.3 Variables de conteo (definiciones precisas)
+| Variable | Definición |
+|---|---|
+| Clases previstas | Σ unidades de todas las clases programadas del período (incluye paros, feriados y faltas docentes) |
+| Clases reales (dadas) | Σ unidades de clases con estado "dada" |
+| Clases no dadas por paro/feriado | Σ unidades con estado "suspendida" + motivo |
+| Inasistencias docentes | Σ unidades con estado "docente ausente" + causa |
+| Inasistencias de un alumno | Σ unidades de clases **dadas** en que estuvo ausente |
+| % asistencia alumno | (reales desde su alta − sus inasistencias) / reales desde su alta |
+
+> Nota: la falta docente también resta de "reales" (la clase no se dio). Confirmar.
+
+### 2.4 "Pendiente" vs "todos presentes"
+Si la tabla arranca con todos presentes, hay que distinguir "no pasé lista" de "estaban todos".
+**Solución:** cada clase tiene `asistencia_tomada_en` (timestamp). Se marca al tocar **"Confirmar asistencia"**.
+- Pendientes de hoy = clases de hoy sin confirmar.
+- Olvidadas = clases pasadas, no suspendidas, sin confirmar.
+
+---
+
+## 3. Sugerencias (más allá de lo pedido)
+
+**Imprescindibles (afectan el modelo de datos, conviene decidir ya):**
+1. **Fecha de alta/baja por alumno**: alumnos que entran o se van a mitad de año. Su % se calcula sólo
+   sobre las clases en que estaba inscripto.
+2. **Guardar sólo excepciones**: no guardar "presente" de cada alumno, sólo las ausencias. Menos datos,
+   más rápido, más simple.
+3. **Estados de alumno extensibles**: por ahora sólo Ausente (decidido: no hacen falta tardanzas ni faltas
+   justificadas). El campo es un enum por si se agregan más adelante.
+4. **Receso invernal** (decidido): se marca una vez en el **calendario general** como rango de fechas y aplica
+   a **todos los cursos por igual**. Las clases que caen en el receso no existen: restan de las clases previstas
+   y de las reales (a diferencia de paro/feriado, que cuentan en las previstas).
+5. **Fechas como "fecha local"**, no timestamps (texto `yyyy-MM-dd` y `HH:mm`). Evita los clásicos bugs
+   de zona horaria donde una clase del martes aparece el lunes.
+6. **Ciclo lectivo**: cada curso pertenece a un año. Cuatrimestres con fechas configurables
+   (para separar estadísticas por cuatrimestre).
+
+**Muy recomendables:**
+7. **Feriados nacionales precargados** (Argentina) como sugerencia: la app propone "¿Marcar 24/03 como
+   feriado?" en lugar de que el docente lo cargue a mano. Siempre confirmable.
+8. **Pre-notas sin escala fija** (decidido): la columna se llama "Pre-nota" con su cuatrimestre y el docente
+   escribe las letras que quiera, porque cada curso puede usar una escala distinta (TAD/TMD, A/D, etc.).
+9. **Plantilla de notas por defecto en el Perfil**: cada curso nuevo hereda las 4 columnas por defecto.
+10. **Exportar a Excel/CSV** además de PDF (las escuelas suelen pedir planillas).
+11. **"Duplicar curso"** para el año siguiente (mismos horarios/alumnos como punto de partida).
+12. **Observaciones** por clase (tema dado) y por alumno. Muy útil para el libro de temas.
+13. **Modo offline**: en muchas escuelas el wifi es malo. Al menos, que la toma de asistencia funcione sin
+    conexión y sincronice después.
+14. **Recuperar contraseña por email** (si no, cualquier olvido es un problema de soporte para vos).
+
+**Privacidad / legal:**
+15. Datos de menores → Ley 25.326 de Protección de Datos Personales. Guardar lo mínimo (nombre y apellido),
+    aislamiento estricto por docente (reglas de seguridad de Firestore), backups, y opción de exportar/borrar la cuenta.
+
+---
+
+## 4. Importación desde Google Classroom
+
+Tres niveles, de menor a mayor esfuerzo:
+
+| Opción | Esfuerzo | Notas |
+|---|---|---|
+| **Pegar lista** (copiar los nombres desde la pestaña "Personas" de Classroom, uno por línea) | Bajo | Funciona siempre. **MVP.** |
+| **Importar CSV / Google Sheets** (Classroom exporta calificaciones a Sheets con los nombres) | Bajo-medio | Detectar columnas Nombre/Apellido. |
+| **API de Google Classroom** (login con Google, elegir curso, traer alumnos) | Alto | Scopes `classroom.courses.readonly` y `classroom.rosters.readonly` son *sensibles*: requieren verificación de Google para uso público (en modo prueba hasta 100 usuarios, con re-login frecuente). Además, las cuentas institucionales (Workspace for Education) pueden tener bloqueadas apps de terceros por el administrador. Dejar para el final. |
+
+En todas: mostrar una vista previa, detectar duplicados y permitir corregir "Apellido, Nombre" antes de guardar.
+
+---
+
+## 5. Arquitectura
+
+### 5.1 Plataforma: PWA
+App web instalable (PWA) con React + TypeScript + Vite: un solo código para celular, tablet y PC, se instala
+desde el navegador, sin costos de tiendas, y compartirla con otros docentes es mandar un link.
+Si más adelante se quiere estar en las tiendas, se puede empaquetar con **Capacitor** reutilizando el código.
+
+### 5.2 Decisión: Firebase en lugar de Supabase
+La madre pasa lista desde el **celular** y la **conexión en las escuelas es mala**, así que el modo sin conexión es un
+requisito del MVP. Por eso se eligió **Firebase (Auth + Firestore)**:
+- Firestore trae caché persistente offline: las escrituras sin conexión se encolan en el dispositivo y se envían solas
+  al volver la conexión. No hubo que escribir un motor de sincronización propio.
+- El plan gratuito no se pausa por inactividad (Supabase sí, tras 7 días, por ejemplo en vacaciones).
+- Los datos de cada docente son pocos: todas las estadísticas se calculan en el cliente.
+- La sesión se guarda en IndexedDB: queda iniciada hasta cerrar sesión y la app abre sin conexión.
+
+### 5.3 Stack
+- **Frontend:** React + TypeScript + Vite; PWA con `vite-plugin-pwa` (precache de toda la app).
+- **UI:** MUI (Material), menú lateral permanente en PC y desplegable en celular.
+- **Fechas:** date-fns con locale `es`. Las fechas de clase se guardan como texto `yyyy-MM-dd` (fecha local).
+- **Orden manual de alumnos:** dnd-kit (arrastrar, también con el dedo y con teclado).
+- **Backend:** Firebase Auth (email y contraseña) + Firestore con reglas por docente.
+- **Hosting:** Firebase Hosting.
+- **Tests:** Vitest (lógica de dominio y reglas de Firestore con el emulador) y Playwright (flujos completos,
+  incluido el modo sin conexión).
+- Próximas fases: Recharts (gráficos), @react-pdf/renderer o pdfmake (PDF), SheetJS (Excel).
+
+### 5.4 Lógica de dominio aislada
+Toda la lógica crítica está en funciones puras con tests (`src/domain/`):
+- `expandirClases(...)`: genera las clases desde las franjas y les une los registros (`schedule.ts`).
+- `unidadesDeClase(duracionMin, modo)` (`units.ts`).
+- `estadisticasCurso(...)` y `estadisticasAlumno(...)` (`stats.ts`).
+- `clasesPendientes(...)` y `claseSugerida(...)` (`pending.ts`).
+- `parsearLista(...)` para pegar listas de alumnos (`students.ts`).
+
+---
+
+## 6. Modelo de datos (Firestore)
+
+```
+users/{uid}                        nombre, modoConteoDefault
+users/{uid}/courses/{courseId}     nombre, materia, escuela, cicloLectivo, color, fechaInicio, fechaFin,
+                                   modoConteo ('porHora'|'porDia'), ordenAlumnos ('alfabetico'|'manual'),
+                                   archivadoEn, creadoEn
+  …/students/{id}                  apellido, nombre, posicion, fechaAlta, fechaBaja
+  …/slots/{id}                     diaSemana (1=lunes…7), horaInicio 'HH:mm', duracionMin,
+                                   vigenteDesde, vigenteHasta   (null = sigue las fechas del curso)
+  …/sessions/{fecha}__{slotId}     fecha, horaInicio, duracionMin, origen ('regla'|'extra'), slotId,
+                                   estado ('dada'|'docenteAusente'|'suspendida'),
+                                   motivoSuspension, causaAusenciaDocente,
+                                   ausencias: { [studentId]: 'ausente' }, tomadaEn
+```
+
+Claves del diseño:
+- **Las clases son virtuales hasta que se registran.** Se calculan expandiendo las franjas; el documento de la clase
+  se crea recién al confirmar la asistencia (o marcar docente ausente / paro / feriado) y **copia la hora y la duración
+  de ese día**. Así, cambiar un horario nunca altera el historial.
+- **La clave de una clase es `fecha__slotId`** (no la hora): si se corrige la hora de una franja, los días ya
+  registrados no se duplican.
+- **Cambiar el horario a futuro** = cerrar la franja vieja el día anterior y crear una nueva desde la fecha elegida.
+- **Sólo se guardan las ausencias**, dentro del documento de la clase: una sola escritura por clase (ideal sin conexión).
+- Los registros que ya no corresponden a ninguna franja (franjas borradas, clases extra) se conservan igual.
+- Los IDs se generan en el cliente, así crear cursos o alumnos funciona sin conexión.
+- Reglas (`firestore.rules`): sólo el propio docente lee y escribe bajo `users/{uid}`.
+- Pendiente para fases siguientes: `columnas_nota` y `notas` por curso; `users/{uid}/recesos/{id}`
+  (`desde`, `hasta`, `nombre`), que `expandirClases` excluye en todos los cursos; `feriados`.
+
+---
+
+## 7. Pantallas
+
+**Menú lateral:** Página principal · Mis cursos · Estadísticas · Calendario · Cursos archivados · Perfil.
+
+1. **Login / registro / recuperar contraseña.**
+2. **Página principal**
+   - "Hoy": tarjetas de las clases de hoy (color del curso) → *Pendiente* / *✓ Tomada*.
+   - "Te olvidaste de pasar lista": lista de (curso, fecha) pendientes, con acceso directo.
+   - Mini-lista de cursos + botón "Nuevo curso".
+   - Mini-calendario del mes con puntos de color por curso.
+3. **Curso** (pestañas, como Classroom):
+   - *Asistencia*: selector de fecha (por defecto, la clase de hoy o la próxima), tabla de alumnos con toggle
+     presente/ausente, sección "Docente / clase" (dada · docente ausente + causa · suspendida + motivo),
+     botón **Confirmar**.
+   - *Calendario del curso*: clases pasadas y futuras coloreadas por estado; tocar un día abre su asistencia.
+   - *Notas*: tabla editable tipo planilla; configurar columnas.
+   - *Alumnos*: agregar, pegar lista, importar, ordenar (alfabético / arrastrar), alta/baja.
+   - *Configuración*: nombre, color, horarios (con historial de vigencias), modo de conteo, archivar.
+   - Botón **Estadísticas**.
+4. **Estadísticas del curso**
+   - Resumen: previstas, reales, faltas docentes (por causa, con fechas), paros/feriados (con fechas).
+   - Calendario coloreado del año.
+   - Planilla de alumnos: asistencias, inasistencias (con fechas), % asistencia, notas, promedio.
+   - Filtros por cuatrimestre. Exportar PDF / Excel.
+5. **Estadísticas generales**: totales por curso, faltas docentes por causa (útil para la administración).
+6. **Calendario anual**: todos los cursos, vista año/mes/semana.
+7. **Cursos archivados**: solo lectura, restaurar, ver estadísticas.
+8. **Perfil**: datos, contraseña, plantilla de notas, modo de conteo por defecto,
+   cerrar sesión.
+
+---
+
+## 8. Plan por fases
+
+### ✅ Fase 0 — Base
+- Proyecto Vite + React + TS + MUI + PWA; oxlint; Vitest.
+- Firebase (Auth + Firestore con caché offline), reglas de seguridad, emuladores para desarrollo y tests.
+- Menú lateral, login, registro, recuperar contraseña, sesión persistente.
+- Indicador de sincronización ("Guardado" / "Sincronizando…" / "Sin conexión · cambios sin enviar").
+
+### ✅ Fase 1 — MVP de asistencia
+- Cursos: crear, editar, color, archivar, restaurar, eliminar.
+- Alumnos: agregar, **pegar lista** (con vista previa y duplicados), orden alfabético o manual, alta/baja con fecha.
+- Horarios con vigencia: agregar, corregir, **cambiar a partir de una fecha**, historial; total de clases previstas.
+- Asistencia diaria, también **sin conexión**: alumnos, docente ausente (con causa), paro/feriado/otro, deshacer.
+- Calendario del curso coloreado por estado, para corregir días anteriores.
+- Página principal: clases de hoy (pendiente / tomada), clases olvidadas, mini-calendario del mes y lista de cursos.
+
+### Fase 2 — Notas y estadísticas
+- Columnas de nota configurables: por defecto Pre-nota 1.er cuatrimestre (texto libre), Nota 1.er cuatrimestre
+  (numérica), Pre-nota 2.º cuatrimestre y Nota 2.º cuatrimestre; renombrar, eliminar y agregar. Plantilla en Perfil.
+- Estadísticas del curso (texto + calendario coloreado) y planilla de alumnos (la lógica ya está en `stats.ts`).
+- Exportar PDF (y Excel).
+
+### Fase 3 — Calendarios y pulido
+- Calendario anual general, estadísticas generales.
+- Clases extra y clases movidas (el modelo ya las soporta con `origen: 'extra'`).
+- Receso invernal en el calendario general: un rango para todos los cursos, resta de previstas y reales.
+- Feriados nacionales sugeridos.
+- Duplicar curso al año siguiente.
+
+### Fase 4 — Extras
+- Importar CSV/Sheets; luego API de Google Classroom.
+- Observaciones y tema del día.
+- Empaquetado con Capacitor para tiendas.
+
+**Recomendación de proceso:** que tu madre use la Fase 1 en un curso real cuanto antes. El feedback sobre la tabla de
+asistencia (la pantalla que usará todos los días) vale más que cualquier funcionalidad extra.
+
+---
+
+## 9. Decisiones y preguntas
+
+Decididas:
+- Dispositivo principal: **celular, con conexión mala** → offline en el MVP.
+- Una falta en un día que vale N clases cuenta como **N inasistencias**.
+- Distribución: **link instalable (PWA)**, sin tiendas por ahora.
+- Stack: **React + TypeScript** (experiencia del desarrollador).
+- Receso invernal: se marca en el calendario general, vale para todos los cursos y **resta de las clases previstas
+  y de las reales**.
+- **Sin tardanzas ni faltas justificadas** por ahora.
+- **Sin escala conceptual fija**: "Pre-nota" + cuatrimestre, con texto libre (cada curso puede usar otra escala).
+
+Abiertas:
+1. ¿La falta docente resta de las clases reales? (implementado: sí)
