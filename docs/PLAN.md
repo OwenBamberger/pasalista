@@ -76,10 +76,11 @@ Si la tabla arranca con todos presentes, hay que distinguir "no pasé lista" de 
    sobre las clases en que estaba inscripto.
 2. **Guardar sólo excepciones**: no guardar "presente" de cada alumno, sólo las ausencias. Menos datos,
    más rápido, más simple.
-3. **Estados de alumno extensibles**: Ausente (MVP), y más adelante Tarde (¼ o ½ falta), Justificada,
-   Retiro anticipado. Diseñar el campo como enum desde el principio.
-4. **Períodos sin clase (receso invernal, etc.)**: a diferencia de paro/feriado, **no** deberían contar
-   en las previstas. Se cargan como rango de fechas.
+3. **Estados de alumno extensibles**: por ahora sólo Ausente (decidido: no hacen falta tardanzas ni faltas
+   justificadas). El campo es un enum por si se agregan más adelante.
+4. **Receso invernal** (decidido): se marca una vez en el **calendario general** como rango de fechas y aplica
+   a **todos los cursos por igual**. Las clases que caen en el receso no existen: restan de las clases previstas
+   y de las reales (a diferencia de paro/feriado, que cuentan en las previstas).
 5. **Fechas como "fecha local"**, no timestamps (texto `yyyy-MM-dd` y `HH:mm`). Evita los clásicos bugs
    de zona horaria donde una clase del martes aparece el lunes.
 6. **Ciclo lectivo**: cada curso pertenece a un año. Cuatrimestres con fechas configurables
@@ -88,8 +89,8 @@ Si la tabla arranca con todos presentes, hay que distinguir "no pasé lista" de 
 **Muy recomendables:**
 7. **Feriados nacionales precargados** (Argentina) como sugerencia: la app propone "¿Marcar 24/03 como
    feriado?" en lugar de que el docente lo cargue a mano. Siempre confirmable.
-8. **Escalas de notas conceptuales configurables** (TEA/TEP/TED, TAD/TMD/…, MB/B/R…), definidas una vez en
-   el Perfil y reutilizadas.
+8. **Pre-notas sin escala fija** (decidido): la columna se llama "Pre-nota" con su cuatrimestre y el docente
+   escribe las letras que quiera, porque cada curso puede usar una escala distinta (TAD/TMD, A/D, etc.).
 9. **Plantilla de notas por defecto en el Perfil**: cada curso nuevo hereda las 4 columnas por defecto.
 10. **Exportar a Excel/CSV** además de PDF (las escuelas suelen pedir planillas).
 11. **"Duplicar curso"** para el año siguiente (mismos horarios/alumnos como punto de partida).
@@ -182,7 +183,8 @@ Claves del diseño:
 - Los registros que ya no corresponden a ninguna franja (franjas borradas, clases extra) se conservan igual.
 - Los IDs se generan en el cliente, así crear cursos o alumnos funciona sin conexión.
 - Reglas (`firestore.rules`): sólo el propio docente lee y escribe bajo `users/{uid}`.
-- Pendiente para fases siguientes: `columnas_nota`, `notas`, `escalas_conceptuales`, `periodos_sin_clase`, `feriados`.
+- Pendiente para fases siguientes: `columnas_nota` y `notas` por curso; `users/{uid}/recesos/{id}`
+  (`desde`, `hasta`, `nombre`), que `expandirClases` excluye en todos los cursos; `feriados`.
 
 ---
 
@@ -213,7 +215,7 @@ Claves del diseño:
 5. **Estadísticas generales**: totales por curso, faltas docentes por causa (útil para la administración).
 6. **Calendario anual**: todos los cursos, vista año/mes/semana.
 7. **Cursos archivados**: solo lectura, restaurar, ver estadísticas.
-8. **Perfil**: datos, contraseña, escalas conceptuales, plantilla de notas, modo de conteo por defecto,
+8. **Perfil**: datos, contraseña, plantilla de notas, modo de conteo por defecto,
    cerrar sesión.
 
 ---
@@ -235,19 +237,21 @@ Claves del diseño:
 - Página principal: clases de hoy (pendiente / tomada), clases olvidadas, mini-calendario del mes y lista de cursos.
 
 ### Fase 2 — Notas y estadísticas
-- Columnas de nota configurables + escalas conceptuales + plantilla en Perfil.
+- Columnas de nota configurables: por defecto Pre-nota 1.er cuatrimestre (texto libre), Nota 1.er cuatrimestre
+  (numérica), Pre-nota 2.º cuatrimestre y Nota 2.º cuatrimestre; renombrar, eliminar y agregar. Plantilla en Perfil.
 - Estadísticas del curso (texto + calendario coloreado) y planilla de alumnos (la lógica ya está en `stats.ts`).
 - Exportar PDF (y Excel).
 
 ### Fase 3 — Calendarios y pulido
 - Calendario anual general, estadísticas generales.
 - Clases extra y clases movidas (el modelo ya las soporta con `origen: 'extra'`).
-- Recesos (no cuentan en las previstas); feriados nacionales sugeridos.
+- Receso invernal en el calendario general: un rango para todos los cursos, resta de previstas y reales.
+- Feriados nacionales sugeridos.
 - Duplicar curso al año siguiente.
 
 ### Fase 4 — Extras
 - Importar CSV/Sheets; luego API de Google Classroom.
-- Tardanzas/justificadas, observaciones, tema del día.
+- Observaciones y tema del día.
 - Empaquetado con Capacitor para tiendas.
 
 **Recomendación de proceso:** que tu madre use la Fase 1 en un curso real cuanto antes. El feedback sobre la tabla de
@@ -262,9 +266,10 @@ Decididas:
 - Una falta en un día que vale N clases cuenta como **N inasistencias**.
 - Distribución: **link instalable (PWA)**, sin tiendas por ahora.
 - Stack: **React + TypeScript** (experiencia del desarrollador).
+- Receso invernal: se marca en el calendario general, vale para todos los cursos y **resta de las clases previstas
+  y de las reales**.
+- **Sin tardanzas ni faltas justificadas** por ahora.
+- **Sin escala conceptual fija**: "Pre-nota" + cuatrimestre, con texto libre (cada curso puede usar otra escala).
 
 Abiertas:
 1. ¿La falta docente resta de las clases reales? (implementado: sí)
-2. ¿El receso invernal debe restar de las clases previstas? (sugerido: sí, a diferencia de paro/feriado)
-3. ¿Qué escala conceptual usa? (¿TAD/TMD/…? ¿cuáles son todos los valores?)
-4. ¿Se necesitan tardanzas o faltas justificadas para alumnos?
