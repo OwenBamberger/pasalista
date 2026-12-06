@@ -26,6 +26,7 @@ import { useClasesActivas, type ClaseDeCurso } from '../data/useClases';
 import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
 import { CAUSAS_AUSENCIA_DOCENTE, MOTIVOS_SUSPENSION } from '../domain/labels';
 import { clasesPendientes } from '../domain/pending';
+import { enReceso } from '../domain/schedule';
 import type { ISODate } from '../domain/types';
 
 const enlace = (c: ClaseDeCurso) => `/cursos/${c.course.id}/asistencia?clase=${encodeURIComponent(c.key)}`;
@@ -36,11 +37,13 @@ function EstadoChip({ c }: { c: ClaseDeCurso }) {
   if (doc.estado === 'dada') return <Chip size="small" color="success" icon={<CheckCircle />} label="Tomada" />;
   if (doc.estado === 'docenteAusente')
     return <Chip size="small" color="error" variant="outlined" label={`Ausente: ${CAUSAS_AUSENCIA_DOCENTE[doc.causaAusenciaDocente ?? 'otrasCausas'].toLowerCase()}`} />;
+  if (doc.estado === 'movida')
+    return <Chip size="small" variant="outlined" label={doc.movidaA ? `Movida al ${formatFecha(doc.movidaA, 'dd/MM')}` : 'Movida'} />;
   return <Chip size="small" variant="outlined" label={MOTIVOS_SUSPENSION[doc.motivoSuspension ?? 'otro']} />;
 }
 
 export default function Home() {
-  const { profile, courses, coursesLoaded } = useData();
+  const { profile, courses, coursesLoaded, recesos } = useData();
   const { clases, loaded } = useClasesActivas();
   const hoy = todayISO();
   const [mes, setMes] = useState(mesDe(hoy));
@@ -52,7 +55,7 @@ export default function Home() {
   const marcas = useMemo(() => {
     const m: Record<ISODate, MarcaDia[]> = {};
     for (const c of clases) {
-      if (c.fecha.slice(0, 7) !== mes) continue;
+      if (c.fecha.slice(0, 7) !== mes || c.doc?.estado === 'movida') continue;
       (m[c.fecha] ??= []).push({ color: c.course.color, relleno: true, titulo: `${c.horaInicio} ${c.course.nombre}` });
     }
     return m;
@@ -154,7 +157,7 @@ export default function Home() {
         <Grid size={{ xs: 12, md: 4 }}>
           <Card sx={{ mb: 3 }}>
             <CardContent>
-              <MonthCalendar mes={mes} onMes={setMes} marcas={marcas} hoy={hoy} compacto />
+              <MonthCalendar mes={mes} onMes={setMes} marcas={marcas} hoy={hoy} compacto sombreado={(f) => enReceso(f, recesos)} />
             </CardContent>
           </Card>
           <Card>

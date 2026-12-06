@@ -1,14 +1,26 @@
 import { addDaysISO, isoWeekday, maxDate, minDate } from './dates';
-import type { Clase, Course, ISODate, SessionDoc, Slot } from './types';
+import type { Clase, ClaseExtra, Course, ISODate, Receso, SessionDoc, Slot } from './types';
 
 export function sessionKey(fecha: ISODate, slotId: string): string {
   return `${fecha}__${slotId}`;
+}
+
+export function extraKey(extra: Pick<ClaseExtra, 'fecha' | 'id'>): string {
+  return `${extra.fecha}__extra_${extra.id}`;
+}
+
+export function enReceso(fecha: ISODate, recesos: Pick<Receso, 'desde' | 'hasta'>[]): boolean {
+  return recesos.some((r) => r.desde <= fecha && fecha <= r.hasta);
 }
 
 interface ExpandirParams {
   course: Pick<Course, 'fechaInicio' | 'fechaFin'>;
   slots: Slot[];
   sessions: SessionDoc[];
+  /** Clases puntuales fuera del horario semanal. */
+  extras?: ClaseExtra[];
+  /** Recesos (para todos los cursos): sus clases no existen, ni previstas ni dadas. */
+  recesos?: Pick<Receso, 'desde' | 'hasta'>[];
   /** Límite inferior opcional (inclusive). */
   desde?: ISODate;
   /** Límite superior opcional (inclusive). */
@@ -19,10 +31,11 @@ interface ExpandirParams {
  * Calcula las clases de un curso: expande cada franja horaria dentro de su vigencia
  * (recortada a las fechas del curso) y le une el registro de cada día si existe.
  * Los registros guardan su propia hora y duración, que tienen prioridad sobre la regla.
- * Los registros que ya no corresponden a ninguna regla (clases extra, o franjas
- * modificadas) se conservan igual: nunca se pierde lo registrado.
+ * Los registros que ya no corresponden a ninguna regla (franjas modificadas o borradas)
+ * se conservan igual: nunca se pierde lo registrado.
+ * Las clases que caen en un receso se excluyen (sus registros quedan guardados por si se borra el receso).
  */
-export function expandirClases({ course, slots, sessions, desde, hasta }: ExpandirParams): Clase[] {
+export function expandirClases({ course, slots, sessions, extras = [], recesos = [], desde, hasta }: ExpandirParams): Clase[] {
   const inicio = desde ? maxDate(course.fechaInicio, desde) : course.fechaInicio;
   const fin = hasta ? minDate(course.fechaFin, hasta) : course.fechaFin;
 
@@ -47,6 +60,21 @@ export function expandirClases({ course, slots, sessions, desde, hasta }: Expand
     }
   }
 
+  for (const extra of extras) {
+    if (desde && extra.fecha < desde) continue;
+    if (hasta && extra.fecha > hasta) continue;
+    const key = extraKey(extra);
+    porKey.set(key, {
+      key,
+      fecha: extra.fecha,
+      horaInicio: extra.horaInicio,
+      duracionMin: extra.duracionMin,
+      origen: 'extra',
+      slotId: null,
+      doc: null,
+    });
+  }
+
   for (const doc of sessions) {
     if (desde && doc.fecha < desde) continue;
     if (hasta && doc.fecha > hasta) continue;
@@ -61,7 +89,8 @@ export function expandirClases({ course, slots, sessions, desde, hasta }: Expand
     });
   }
 
-  return [...porKey.values()].sort(compararClases);
+  const clases = [...porKey.values()];
+  return (recesos.length ? clases.filter((c) => !enReceso(c.fecha, recesos)) : clases).sort(compararClases);
 }
 
 export function compararClases(a: Clase, b: Clase): number {

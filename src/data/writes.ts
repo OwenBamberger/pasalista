@@ -2,12 +2,13 @@
  * Escrituras a Firestore. Ninguna se espera con await en la UI: con la caché persistente
  * el cambio se ve al instante y, si no hay conexión, queda encolado hasta que vuelva.
  */
-import { deleteDoc, doc, getDocs, setDoc, updateDoc, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { deleteDoc, deleteField, doc, getDocs, setDoc, updateDoc, writeBatch, type DocumentReference } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { track } from '../lib/sync';
-import { dividirFranja } from '../domain/schedule';
-import type { Course, ISODate, Profile, SessionDoc, Slot, Student } from '../domain/types';
-import { courseRef, coursesCol, sessionsCol, slotsCol, studentsCol, userRef } from './refs';
+import { dividirFranja, extraKey } from '../domain/schedule';
+import type { ColumnaNota, ValorNota } from '../domain/grades';
+import type { Clase, ClaseExtra, Course, ISODate, Profile, Receso, SessionDoc, Slot, Student } from '../domain/types';
+import { courseRef, coursesCol, extrasCol, recesosCol, sessionsCol, slotsCol, studentsCol, userRef } from './refs';
 
 function sinId<T extends { id: string }>(obj: T): Omit<T, 'id'> {
   const { id: _id, ...resto } = obj;
@@ -43,7 +44,7 @@ export function setArchived(uid: string, courseId: string, archivado: boolean) {
 
 export async function deleteCourse(uid: string, courseId: string) {
   const refs: DocumentReference[] = [];
-  for (const col of [studentsCol(uid, courseId), slotsCol(uid, courseId), sessionsCol(uid, courseId)]) {
+  for (const col of [studentsCol(uid, courseId), slotsCol(uid, courseId), sessionsCol(uid, courseId), extrasCol(uid, courseId)]) {
     const snap = await getDocs(col);
     snap.forEach((d) => refs.push(d.ref));
   }
@@ -119,4 +120,107 @@ export function saveSession(uid: string, courseId: string, session: SessionDoc) 
 /** Vuelve la clase a "sin registrar". */
 export function deleteSession(uid: string, courseId: string, sessionId: string) {
   track(deleteDoc(doc(sessionsCol(uid, courseId), sessionId)));
+}
+
+// ---------- Notas ----------
+
+export function saveColumnas(uid: string, courseId: string, columnas: ColumnaNota[]) {
+  updateCourse(uid, courseId, { columnasNota: columnas });
+}
+
+export function saveNota(uid: string, courseId: string, studentId: string, columnaId: string, valor: ValorNota | null) {
+  track(updateDoc(doc(studentsCol(uid, courseId), studentId), { [`notas.${columnaId}`]: valor === null ? deleteField() : valor }));
+}
+
+// ---------- Clases extra y movidas ----------
+
+export function addExtra(uid: string, courseId: string, extra: Omit<ClaseExtra, 'id'>): string {
+  const ref = doc(extrasCol(uid, courseId));
+  track(setDoc(ref, extra));
+  return extraKey({ id: ref.id, fecha: extra.fecha });
+}
+
+/** Borra una clase extra y, si estaba registrada, su registro. Si reemplazaba a una clase movida, la restaura. */
+export function deleteExtra(uid: string, courseId: string, extra: ClaseExtra, sessions: SessionDoc[]) {
+  const batch = writeBatch(db);
+  batch.delete(doc(extrasCol(uid, courseId), extra.id));
+  batch.delete(doc(sessionsCol(uid, courseId), extraKey(extra)));
+  if (extra.reemplazaA) {
+    const movida = extra.reemplazaClave
+      ? sessions.find((s) => s.id === extra.reemplazaClave && s.estado === 'movida')
+      : sessions.find((s) => s.estado === 'movida' && s.fecha === extra.reemplazaA && s.movidaA === extra.fecha);
+    if (movida) batch.delete(doc(sessionsCol(uid, courseId), movida.id));
+  }
+  track(batch.commit());
+}
+
+/** Mueve una clase a otro día: la original queda como "movida" y se crea una clase extra que la reemplaza. */
+export function moveClase(
+  uid: string,
+  courseId: string,
+  clase: Clase,
+  destino: Pick<ClaseExtra, 'fecha' | 'horaInicio' | 'duracionMin'>,
+): string {
+  const extraRef = doc(extrasCol(uid, courseId));
+  const batch = writeBatch(db);
+  batch.set(extraRef, { ...destino, reemplazaA: clase.fecha, reemplazaClave: clase.key });
+  const movida: Omit<SessionDoc, 'id'> = {
+    fecha: clase.fecha,
+    horaInicio: clase.horaInicio,
+    duracionMin: clase.duracionMin,
+    origen: clase.origen,
+    slotId: clase.slotId,
+    estado: 'movida',
+    motivoSuspension: null,
+    causaAusenciaDocente: null,
+    ausencias: {},
+    tomadaEn: new Date().toISOString(),
+    movidaA: destino.fecha,
+  };
+  batch.set(doc(sessionsCol(uid, courseId), clase.key), movida);
+  track(batch.commit());
+  return extraKey({ id: extraRef.id, fecha: destino.fecha });
+}
+
+// ---------- Recesos ----------
+
+export function addReceso(uid: string, receso: Omit<Receso, 'id'>) {
+  track(setDoc(doc(recesosCol(uid)), receso));
+}
+
+export function deleteReceso(uid: string, id: string) {
+  track(deleteDoc(doc(recesosCol(uid), id)));
+}
+
+// ---------- Duplicar curso ----------
+
+export function duplicateCourse(
+  uid: string,
+  origen: Course,
+  datos: Pick<Course, 'nombre' | 'fechaInicio' | 'fechaFin' | 'color' | 'finPrimerCuatrimestre'>,
+  franjas: Omit<Slot, 'id'>[],
+  alumnos: Omit<Student, 'id'>[],
+): string {
+  const ref = doc(coursesCol(uid));
+  const batch = writeBatch(db);
+  const curso: Omit<Course, 'id'> = {
+    nombre: datos.nombre,
+    materia: origen.materia,
+    escuela: origen.escuela,
+    cicloLectivo: Number(datos.fechaInicio.slice(0, 4)),
+    color: datos.color,
+    fechaInicio: datos.fechaInicio,
+    fechaFin: datos.fechaFin,
+    modoConteo: origen.modoConteo,
+    ordenAlumnos: origen.ordenAlumnos,
+    archivadoEn: null,
+    creadoEn: new Date().toISOString(),
+    ...(origen.columnasNota ? { columnasNota: origen.columnasNota } : {}),
+    ...(datos.finPrimerCuatrimestre ? { finPrimerCuatrimestre: datos.finPrimerCuatrimestre } : {}),
+  };
+  batch.set(ref, curso);
+  for (const f of franjas) batch.set(doc(slotsCol(uid, ref.id)), f);
+  for (const a of alumnos) batch.set(doc(studentsCol(uid, ref.id)), a);
+  track(batch.commit());
+  return ref.id;
 }

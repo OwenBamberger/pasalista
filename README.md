@@ -1,7 +1,7 @@
 # Pasalista
 
 Aplicación para docentes: asistencia diaria de los alumnos de todos sus cursos, inasistencias del docente,
-clases no dadas (paro, feriado) y, próximamente, notas cuatrimestrales y estadísticas en PDF.
+clases no dadas (paro, feriado), notas cuatrimestrales y estadísticas exportables a PDF.
 
 Es una **app web instalable (PWA)**: se abre desde un link y se agrega a la pantalla de inicio del celular o la
 computadora. **Funciona sin conexión**: se puede pasar lista sin internet y los cambios se envían solos cuando
@@ -9,7 +9,7 @@ vuelve la conexión.
 
 El diseño completo, las decisiones y la hoja de ruta están en [`docs/PLAN.md`](docs/PLAN.md).
 
-## Qué hace hoy (Fases 0 y 1)
+## Qué hace hoy (Fases 0 a 3)
 
 - Cuenta con email y contraseña; la sesión queda iniciada en el dispositivo hasta cerrarla.
 - Cursos con color, horarios semanales con vigencia (cambiar el horario a partir de una fecha sin perder el
@@ -22,6 +22,11 @@ El diseño completo, las decisiones y la hoja de ruta están en [`docs/PLAN.md`]
 - Calendario del curso coloreado por estado, para revisar o corregir días anteriores.
 - Página principal con las clases de hoy (pendiente / tomada), las clases que quedaron sin registrar,
   un mini-calendario del mes y la lista de cursos.
+- Notas: planilla editable con columnas configurables (pre-notas con la escala que quiera cada curso, notas
+  numéricas y promedio).
+- Estadísticas por curso (año o cuatrimestre) con PDF y planilla CSV, y estadísticas generales de todos los cursos.
+- Calendario general con todos los cursos y el receso invernal, que resta clases en todos los cursos por igual.
+- Clases extra, clases movidas a otro día y duplicar un curso para el año siguiente.
 
 ## Desarrollo
 
@@ -59,7 +64,7 @@ npm run deploy
 ## Tests
 
 ```bash
-npm test              # lógica de dominio (horarios, unidades, estadísticas, listas)
+npm test              # lógica de dominio (horarios, unidades, estadísticas, notas, recesos, listas)
 npm run test:rules    # reglas de seguridad de Firestore, contra el emulador
 npm run test:e2e      # flujos completos en un celular emulado, incluido el modo sin conexión
 ```
@@ -71,11 +76,12 @@ instalado con la variable `CHROMIUM_PATH`.
 
 ```
 src/
-  domain/      lógica pura y testeada: tipos, fechas, horarios, unidades, pendientes, estadísticas, alumnos
+  domain/      lógica pura y testeada: tipos, fechas, horarios, unidades, pendientes, estadísticas, notas, períodos
+  export/      generación de PDF (jsPDF, se carga sólo al usarlo) y CSV
   data/        Firestore: referencias, escrituras (sin await: funcionan offline), providers y hooks
   lib/         inicialización de Firebase y estado de sincronización
-  components/  menú lateral, calendario mensual, campos reutilizables
-  pages/       pantallas (inicio, cursos, asistencia, calendario, alumnos, configuración, perfil)
+  components/  menú lateral, calendarios mensual y anual, diálogos y campos reutilizables
+  pages/       pantallas (inicio, cursos, asistencia, calendario, alumnos, notas, estadísticas, configuración, perfil)
 tests/
   rules/       tests de reglas de Firestore
   e2e/         tests de Playwright

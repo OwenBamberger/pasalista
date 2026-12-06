@@ -2,7 +2,8 @@
 
 > Documento de diseño. Creado el 05/12/2026; actualizado el 06/12/2026 con las decisiones confirmadas.
 >
-> **Estado:** Fase 0 (base) y Fase 1 (MVP de asistencia) implementadas. Próxima: Fase 2 (notas, estadísticas y PDF).
+> **Estado:** Fases 0 a 3 implementadas (base, asistencia, notas y estadísticas con PDF, calendario general con
+> receso, clases extra y movidas, duplicar curso). Pendiente de la Fase 3: feriados nacionales sugeridos. Próxima: Fase 4.
 
 ---
 
@@ -159,15 +160,18 @@ Toda la lógica crítica está en funciones puras con tests (`src/domain/`):
 ## 6. Modelo de datos (Firestore)
 
 ```
-users/{uid}                        nombre, modoConteoDefault
+users/{uid}                        nombre, modoConteoDefault, plantillaNotas (columnas para cursos nuevos)
+users/{uid}/recesos/{id}           nombre, desde, hasta   (valen para todos los cursos)
 users/{uid}/courses/{courseId}     nombre, materia, escuela, cicloLectivo, color, fechaInicio, fechaFin,
                                    modoConteo ('porHora'|'porDia'), ordenAlumnos ('alfabetico'|'manual'),
-                                   archivadoEn, creadoEn
-  …/students/{id}                  apellido, nombre, posicion, fechaAlta, fechaBaja
+                                   archivadoEn, creadoEn, finPrimerCuatrimestre (por defecto 31/7),
+                                   columnasNota: [{ id, nombre, tipo ('numerica'|'texto'), cuatrimestre, cuentaPromedio }]
+  …/students/{id}                  apellido, nombre, posicion, fechaAlta, fechaBaja, notas: { [columnaId]: número | texto }
   …/slots/{id}                     diaSemana (1=lunes…7), horaInicio 'HH:mm', duracionMin,
                                    vigenteDesde, vigenteHasta   (null = sigue las fechas del curso)
+  …/extras/{id}                    fecha, horaInicio, duracionMin, reemplazaA, reemplazaClave   (clases fuera del horario)
   …/sessions/{fecha}__{slotId}     fecha, horaInicio, duracionMin, origen ('regla'|'extra'), slotId,
-                                   estado ('dada'|'docenteAusente'|'suspendida'),
+  …/sessions/{fecha}__extra_{id}   estado ('dada'|'docenteAusente'|'suspendida'|'movida'), movidaA,
                                    motivoSuspension, causaAusenciaDocente,
                                    ausencias: { [studentId]: 'ausente' }, tomadaEn
 ```
@@ -183,8 +187,14 @@ Claves del diseño:
 - Los registros que ya no corresponden a ninguna franja (franjas borradas, clases extra) se conservan igual.
 - Los IDs se generan en el cliente, así crear cursos o alumnos funciona sin conexión.
 - Reglas (`firestore.rules`): sólo el propio docente lee y escribe bajo `users/{uid}`.
-- Pendiente para fases siguientes: `columnas_nota` y `notas` por curso; `users/{uid}/recesos/{id}`
-  (`desde`, `hasta`, `nombre`), que `expandirClases` excluye en todos los cursos; `feriados`.
+- **Receso:** `expandirClases` excluye las clases que caen en un receso, en todos los cursos (no cuentan ni como
+  previstas ni como dadas). Sus registros no se borran: si se elimina el receso, vuelven.
+- **Clase extra:** un documento en `extras` que se suma a las clases del curso como cualquier otra.
+- **Clase movida:** la original queda con `estado: 'movida'` (no cuenta en ningún total) y se crea una clase extra con
+  `reemplazaA`. Deshacer = borrar la extra, que también borra el registro "movida".
+- **Notas:** si `columnasNota` falta, se usan las 4 por defecto. Las pre-notas son texto libre (cada curso usa su escala).
+- **Cuatrimestres:** las estadísticas se filtran por `finPrimerCuatrimestre` de cada curso.
+- Pendiente: `feriados` sugeridos.
 
 ---
 
@@ -236,18 +246,21 @@ Claves del diseño:
 - Calendario del curso coloreado por estado, para corregir días anteriores.
 - Página principal: clases de hoy (pendiente / tomada), clases olvidadas, mini-calendario del mes y lista de cursos.
 
-### Fase 2 — Notas y estadísticas
-- Columnas de nota configurables: por defecto Pre-nota 1.er cuatrimestre (texto libre), Nota 1.er cuatrimestre
-  (numérica), Pre-nota 2.º cuatrimestre y Nota 2.º cuatrimestre; renombrar, eliminar y agregar. Plantilla en Perfil.
-- Estadísticas del curso (texto + calendario coloreado) y planilla de alumnos (la lógica ya está en `stats.ts`).
-- Exportar PDF (y Excel).
+### ✅ Fase 2 — Notas y estadísticas
+- Planilla de notas editable: por defecto Pre-nota 1.er cuatrimestre (texto libre), Nota 1.er cuatrimestre
+  (numérica), Pre-nota 2.º cuatrimestre y Nota 2.º cuatrimestre; agregar, renombrar, reordenar y eliminar columnas,
+  elegir cuáles cuentan para el promedio. "Usar como plantilla" para los cursos nuevos.
+- Estadísticas del curso por año o cuatrimestre: cifras, faltas docentes por causa con fechas, paros y feriados,
+  calendario anual coloreado y planilla por alumno (asistencias, inasistencias con fechas, %, notas, promedio).
+- Exportar **PDF** (con calendario coloreado) y planilla **CSV** para Excel / Google Sheets.
 
-### Fase 3 — Calendarios y pulido
-- Calendario anual general, estadísticas generales.
-- Clases extra y clases movidas (el modelo ya las soporta con `origen: 'extra'`).
+### ✅ Fase 3 — Calendarios y pulido
+- Calendario anual general con todos los cursos.
+- Estadísticas generales: totales por curso, inasistencias del docente por causa y por día, CSV.
 - Receso invernal en el calendario general: un rango para todos los cursos, resta de previstas y reales.
-- Feriados nacionales sugeridos.
-- Duplicar curso al año siguiente.
+- Clases extra (desde el calendario del curso o la asistencia) y clases movidas a otro día, con deshacer.
+- Duplicar curso para otro año (horarios vigentes, columnas de notas y, opcionalmente, alumnos).
+- Pendiente: feriados nacionales sugeridos.
 
 ### Fase 4 — Extras
 - Importar CSV/Sheets; luego API de Google Classroom.

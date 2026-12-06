@@ -14,6 +14,7 @@ const TABS = [
   { path: 'asistencia', label: 'Asistencia' },
   { path: 'calendario', label: 'Calendario' },
   { path: 'alumnos', label: 'Alumnos' },
+  { path: 'notas', label: 'Notas' },
   { path: 'configuracion', label: 'Configuración' },
 ];
 

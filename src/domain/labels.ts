@@ -17,6 +17,7 @@ export const ESTADOS_CLASE: Record<EstadoClase, string> = {
   dada: 'Clase dada',
   docenteAusente: 'Docente ausente',
   suspendida: 'Clase suspendida',
+  movida: 'Clase movida',
 };
 
 export const MODOS_CONTEO: Record<ModoConteo, { titulo: string; detalle: string }> = {
@@ -50,4 +51,5 @@ export const COLOR_ESTADO = {
   docenteAusente: '#c62828',
   suspendida: '#757575',
   pendiente: '#ef6c00',
+  receso: '#90a4ae',
 } as const;
