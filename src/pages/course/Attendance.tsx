@@ -7,8 +7,10 @@ import {
   Chip,
   IconButton,
   List,
+  ListItemIcon,
   ListItemButton,
   ListItemText,
+  Menu,
   MenuItem,
   Paper,
   Snackbar,
@@ -24,19 +26,25 @@ import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
+import MoreHoriz from '@mui/icons-material/MoreHoriz';
+import EventRepeat from '@mui/icons-material/EventRepeat';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import { Link as RouterLink, useOutletContext, useSearchParams } from 'react-router';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import ClaseExtraDialog from '../../components/ClaseExtraDialog';
 import { plural } from '../../components/format';
 import { useUid } from '../../data/contexts';
 import { useClasesDeCurso } from '../../data/useClases';
 import { useStudents } from '../../data/useStudents';
-import { deleteSession, saveSession } from '../../data/writes';
+import { addExtra, deleteExtra, deleteSession, moveClase, saveSession } from '../../data/writes';
 import { useSyncState } from '../../lib/sync';
-import { formatDuracion, formatFechaLarga, todayISO } from '../../domain/dates';
+import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../../domain/dates';
 import { CAUSAS_AUSENCIA_DOCENTE, ESTADOS_CLASE, MOTIVOS_SUSPENSION } from '../../domain/labels';
 import { claseSugerida } from '../../domain/pending';
+import { extraKey } from '../../domain/schedule';
 import { alumnoActivoEn } from '../../domain/stats';
 import { nombreCompleto } from '../../domain/students';
 import { unidadesDeClase } from '../../domain/units';
@@ -48,6 +56,9 @@ export default function Attendance() {
   const clases = useClasesDeCurso(course, schedule);
   const [params, setParams] = useSearchParams();
   const [aviso, setAviso] = useState<string | null>(null);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [dialogo, setDialogo] = useState<'mover' | 'extra' | 'borrarExtra' | null>(null);
+  const uid = useUid();
   const hoy = todayISO();
 
   const clave = params.get('clase');
@@ -81,6 +92,10 @@ export default function Attendance() {
 
   const clase = clases[indice];
   const ir = (i: number) => setParams({ clase: clases[i].key }, { replace: true });
+  const irA = (key: string) => setParams({ clase: key }, { replace: true });
+  const extra = clase.origen === 'extra' ? schedule.extras.find((e) => extraKey(e) === clase.key) : undefined;
+  const movida = clase.doc?.estado === 'movida';
+  const ocupadas = clases.filter((c) => c.doc?.estado !== 'movida');
   const pendientes = clases.filter((c) => c.key !== clase.key && c.fecha <= hoy && !c.doc);
   const siguientePendiente = [...pendientes].reverse().find((c) => c.fecha < clase.fecha) ?? pendientes[0];
 
@@ -99,20 +114,129 @@ export default function Attendance() {
           </Typography>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', mt: 0.5 }}>
             {clase.fecha === hoy && <Chip size="small" color="primary" label="Hoy" />}
-            {clase.doc ? (
+            {extra && <Chip size="small" color="secondary" variant="outlined" label={extra.reemplazaA ? 'Movida' : 'Clase extra'} />}
+            {movida ? (
+              <Chip size="small" variant="outlined" label="Movida a otro día" />
+            ) : clase.doc ? (
               <Chip size="small" color="success" label="Registrada" />
             ) : clase.fecha <= hoy ? (
               <Chip size="small" color="warning" label="Sin registrar" />
             ) : (
               <Chip size="small" variant="outlined" label="Próxima" />
             )}
+            <IconButton size="small" aria-label="Más opciones de la clase" onClick={(e) => setMenu(e.currentTarget)} sx={{ p: 0.25 }}>
+              <MoreHoriz fontSize="small" />
+            </IconButton>
           </Stack>
         </Box>
         <IconButton aria-label="Clase siguiente" disabled={indice >= clases.length - 1} onClick={() => ir(indice + 1)}>
           <ChevronRight />
         </IconButton>
       </Stack>
-      <EditorAsistencia key={`${clase.key}|${clase.doc?.tomadaEn ?? ''}`} clase={clase} onGuardado={setAviso} />
+      {extra?.reemplazaA && !movida && (
+        <Alert severity="info" icon={<EventRepeat />} sx={{ mb: 2 }}>
+          Esta clase reemplaza a la del {formatFechaLarga(extra.reemplazaA)}.
+        </Alert>
+      )}
+      {movida ? (
+        <ClaseMovida clase={clase} onIr={irA} />
+      ) : (
+        <EditorAsistencia key={`${clase.key}|${clase.doc?.tomadaEn ?? ''}`} clase={clase} onGuardado={setAviso} />
+      )}
+
+      <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
+        <MenuItem
+          disabled={!!clase.doc || !!extra}
+          onClick={() => {
+            setMenu(null);
+            setDialogo('mover');
+          }}
+        >
+          <ListItemIcon>
+            <EventRepeat fontSize="small" />
+          </ListItemIcon>
+          <ListItemText
+            primary="Mover a otro día"
+            secondary={extra ? 'Las clases extra se cambian borrándolas y creando otra' : clase.doc ? 'Primero deshacé el registro' : undefined}
+          />
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setMenu(null);
+            setDialogo('extra');
+          }}
+        >
+          <ListItemIcon>
+            <AddIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText primary="Agregar clase extra" secondary="Recuperación u otra clase fuera del horario" />
+        </MenuItem>
+        {extra && (
+          <MenuItem
+            onClick={() => {
+              setMenu(null);
+              setDialogo('borrarExtra');
+            }}
+          >
+            <ListItemIcon>
+              <DeleteOutlined fontSize="small" />
+            </ListItemIcon>
+            <ListItemText primary={extra.reemplazaA ? 'Deshacer el cambio de día' : 'Eliminar clase extra'} />
+          </MenuItem>
+        )}
+      </Menu>
+
+      {dialogo === 'mover' && (
+        <ClaseExtraDialog
+          course={course}
+          titulo="Mover clase a otro día"
+          descripcion={`La clase del ${formatFecha(clase.fecha, "EEEE d 'de' MMMM")} no va a contar; en su lugar cuenta la del día que elijas.`}
+          inicial={{ fecha: '', horaInicio: clase.horaInicio, duracionMin: clase.duracionMin }}
+          confirmar="Mover"
+          ocupadas={ocupadas}
+          onClose={() => setDialogo(null)}
+          onSave={(d) => {
+            const key = moveClase(uid, course.id, clase, d);
+            setDialogo(null);
+            irA(key);
+            setAviso(`Clase movida al ${formatFecha(d.fecha, 'dd/MM')}.`);
+          }}
+        />
+      )}
+      {dialogo === 'extra' && (
+        <ClaseExtraDialog
+          course={course}
+          titulo="Agregar clase extra"
+          descripcion="Cuenta como una clase prevista más, y se pasa lista como cualquier otra."
+          inicial={{ fecha: clase.fecha, horaInicio: '', duracionMin: clase.duracionMin }}
+          confirmar="Agregar"
+          ocupadas={ocupadas}
+          onClose={() => setDialogo(null)}
+          onSave={(d) => {
+            const key = addExtra(uid, course.id, d);
+            setDialogo(null);
+            irA(key);
+            setAviso('Clase extra agregada.');
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={dialogo === 'borrarExtra'}
+        titulo={extra?.reemplazaA ? '¿Deshacer el cambio de día?' : '¿Eliminar esta clase extra?'}
+        confirmar={extra?.reemplazaA ? 'Deshacer' : 'Eliminar'}
+        peligro
+        onClose={() => setDialogo(null)}
+        onConfirm={() => {
+          if (!extra) return;
+          deleteExtra(uid, course.id, extra, schedule.sessions);
+          if (extra.reemplazaClave) irA(extra.reemplazaClave);
+        }}
+      >
+        {extra?.reemplazaA
+          ? `La clase vuelve al ${formatFecha(extra.reemplazaA, "EEEE d 'de' MMMM")}, sin registrar.`
+          : 'Deja de contar como clase prevista.'}
+        {clase.doc && ' Se borra también la asistencia que cargaste en esta clase.'}
+      </ConfirmDialog>
       <Snackbar
         open={!!aviso}
         autoHideDuration={6000}
@@ -135,6 +259,54 @@ export default function Attendance() {
         }
       />
     </Box>
+  );
+}
+
+/** Una clase que se pasó a otro día: no cuenta, la reemplaza una clase extra. */
+function ClaseMovida({ clase, onIr }: { clase: Clase; onIr: (key: string) => void }) {
+  const uid = useUid();
+  const { course, schedule } = useOutletContext<CourseOutletContext>();
+  const [deshacer, setDeshacer] = useState(false);
+  const destino = clase.doc?.movidaA ?? null;
+  const reemplazo = schedule.extras.find(
+    (e) => e.reemplazaClave === clase.key || (!e.reemplazaClave && e.reemplazaA === clase.fecha && e.fecha === destino),
+  );
+  const registrada = reemplazo && schedule.sessions.some((s) => s.id === extraKey(reemplazo));
+  return (
+    <>
+      <Alert
+        severity="info"
+        icon={<EventRepeat />}
+        data-testid="clase-movida"
+        action={
+          reemplazo && (
+            <Button color="inherit" size="small" onClick={() => onIr(extraKey(reemplazo))}>
+              Ir
+            </Button>
+          )
+        }
+      >
+        Esta clase se pasó al {destino ? formatFechaLarga(destino) : 'otro día'}
+        {reemplazo ? ` a las ${reemplazo.horaInicio}` : ''}. No cuenta en las estadísticas: cuenta la nueva.
+      </Alert>
+      <Button sx={{ mt: 2 }} onClick={() => setDeshacer(true)}>
+        Deshacer el cambio de día
+      </Button>
+      <ConfirmDialog
+        open={deshacer}
+        titulo="¿Deshacer el cambio de día?"
+        confirmar="Deshacer"
+        peligro
+        onClose={() => setDeshacer(false)}
+        onConfirm={() => {
+          if (reemplazo) deleteExtra(uid, course.id, reemplazo, schedule.sessions);
+          else deleteSession(uid, course.id, clase.key);
+        }}
+      >
+        La clase vuelve a este día, sin registrar.
+        {registrada && ' Se borra la asistencia que cargaste en la clase nueva.'}
+      </ConfirmDialog>
+    </>
   );
 }
 

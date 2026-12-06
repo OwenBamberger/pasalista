@@ -1,0 +1,267 @@
+import { useMemo, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import BeachAccessOutlined from '@mui/icons-material/BeachAccessOutlined';
+import { Link as RouterLink } from 'react-router';
+import Page from '../components/Page';
+import YearCalendar from '../components/YearCalendar';
+import ConfirmDialog from '../components/ConfirmDialog';
+import CourseAvatar from '../components/CourseAvatar';
+import type { MarcaDia } from '../components/MonthCalendar';
+import { useData, useUid } from '../data/contexts';
+import { useClasesActivas } from '../data/useClases';
+import { addReceso, deleteReceso } from '../data/writes';
+import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
+import { ESTADOS_CLASE } from '../domain/labels';
+import { enReceso } from '../domain/schedule';
+import type { ISODate, Receso } from '../domain/types';
+
+export default function GeneralCalendar() {
+  const uid = useUid();
+  const { recesos, courses } = useData();
+  const { clases } = useClasesActivas();
+  const hoy = todayISO();
+  const [anio, setAnio] = useState(() => anioInicial(courses.filter((c) => !c.archivadoEn), hoy));
+  const [dia, setDia] = useState<ISODate | null>(null);
+  const [nuevoReceso, setNuevoReceso] = useState(false);
+  const [borrar, setBorrar] = useState<Receso | null>(null);
+
+  const marcas = useMemo(() => {
+    const m: Record<ISODate, MarcaDia[]> = {};
+    for (const c of clases) {
+      if (!c.fecha.startsWith(String(anio)) || c.doc?.estado === 'movida') continue;
+      (m[c.fecha] ??= []).push({ color: c.course.color, relleno: c.fecha <= hoy, titulo: `${c.horaInicio} ${c.course.nombre}` });
+    }
+    return m;
+  }, [clases, anio, hoy]);
+
+  const delDia = dia ? clases.filter((c) => c.fecha === dia) : [];
+  const recesoDelDia = dia ? recesos.find((r) => r.desde <= dia && dia <= r.hasta) : undefined;
+  const recesosDelAnio = recesos
+    .filter((r) => r.desde.startsWith(String(anio)) || r.hasta.startsWith(String(anio)))
+    .sort((a, b) => a.desde.localeCompare(b.desde));
+  const activos = courses.filter((c) => !c.archivadoEn);
+  const rango = mesesConCursos(activos, anio);
+
+  return (
+    <Page
+      titulo="Calendario"
+      maxWidth={1200}
+      acciones={
+        <Stack direction="row" sx={{ alignItems: 'center' }}>
+          <IconButton aria-label="Año anterior" onClick={() => setAnio(anio - 1)}>
+            <ChevronLeft />
+          </IconButton>
+          <Typography variant="h6" sx={{ minWidth: 56, textAlign: 'center' }} data-testid="anio-calendario">
+            {anio}
+          </Typography>
+          <IconButton aria-label="Año siguiente" onClick={() => setAnio(anio + 1)}>
+            <ChevronRight />
+          </IconButton>
+        </Stack>
+      }
+    >
+      <Card sx={{ mb: 2 }}>
+        <CardContent>
+          <Stack direction="row" sx={{ alignItems: 'center', mb: 1, gap: 1 }}>
+            <BeachAccessOutlined color="action" />
+            <Typography variant="h6" sx={{ flexGrow: 1 }}>
+              Receso invernal
+            </Typography>
+            <Button startIcon={<AddIcon />} onClick={() => setNuevoReceso(true)}>
+              Marcar receso
+            </Button>
+          </Stack>
+          <Typography variant="body2" color="text.secondary">
+            Vale para todos tus cursos: las clases de esos días no cuentan ni como previstas ni como dadas.
+          </Typography>
+          {recesosDelAnio.length > 0 && (
+            <List dense data-testid="lista-recesos">
+              {recesosDelAnio.map((r) => (
+                <ListItem
+                  key={r.id}
+                  divider
+                  secondaryAction={
+                    <IconButton edge="end" aria-label={`Eliminar ${r.nombre}`} onClick={() => setBorrar(r)}>
+                      <DeleteOutlined />
+                    </IconButton>
+                  }
+                >
+                  <ListItemText primary={r.nombre} secondary={`Del ${formatFecha(r.desde)} al ${formatFecha(r.hasta)}`} />
+                </ListItem>
+              ))}
+            </List>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+          {activos.length > 0 && (
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
+              {activos.map((c) => (
+                <Chip key={c.id} size="small" label={c.nombre} sx={{ bgcolor: c.color, color: 'white' }} component={RouterLink} to={`/cursos/${c.id}`} clickable />
+              ))}
+            </Stack>
+          )}
+          <YearCalendar
+            desde={rango.desde}
+            hasta={rango.hasta}
+            marcas={marcas}
+            hoy={hoy}
+            onDia={setDia}
+            todosClickables
+            sombreado={(f) => enReceso(f, recesos)}
+          />
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!dia} onClose={() => setDia(null)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ '&::first-letter': { textTransform: 'uppercase' } }}>{dia && formatFechaLarga(dia)}</DialogTitle>
+        <DialogContent>
+          {recesoDelDia && (
+            <Alert severity="info" icon={<BeachAccessOutlined />} sx={{ mb: 1 }}>
+              {recesoDelDia.nombre}: no hay clases.
+            </Alert>
+          )}
+          {!recesoDelDia && delDia.length === 0 && <Typography color="text.secondary">No tenés clases este día.</Typography>}
+          <List dense>
+            {delDia.map((c) => (
+              <ListItemButton key={`${c.course.id}/${c.key}`} component={RouterLink} to={`/cursos/${c.course.id}/asistencia?clase=${encodeURIComponent(c.key)}`}>
+                <ListItemIcon sx={{ minWidth: 44 }}>
+                  <CourseAvatar course={c.course} size={30} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={c.course.nombre}
+                  secondary={`${c.horaInicio} · ${formatDuracion(c.duracionMin)}${c.origen === 'extra' ? ' · clase extra' : ''} · ${
+                    c.doc ? ESTADOS_CLASE[c.doc.estado] : c.fecha <= hoy ? 'sin registrar' : 'próxima'
+                  }`}
+                />
+              </ListItemButton>
+            ))}
+          </List>
+        </DialogContent>
+        <DialogActions>
+          {dia && !recesoDelDia && (
+            <Button
+              onClick={() => {
+                setNuevoReceso(true);
+              }}
+            >
+              Marcar receso desde este día
+            </Button>
+          )}
+          <Button onClick={() => setDia(null)}>Cerrar</Button>
+        </DialogActions>
+      </Dialog>
+
+      {nuevoReceso && (
+        <RecesoDialog
+          desdeInicial={dia ?? `${anio}-07-13`}
+          onClose={() => setNuevoReceso(false)}
+          onSave={(r) => {
+            addReceso(uid, r);
+            setNuevoReceso(false);
+            setDia(null);
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={!!borrar}
+        titulo={`¿Eliminar "${borrar?.nombre}"?`}
+        confirmar="Eliminar"
+        peligro
+        onClose={() => setBorrar(null)}
+        onConfirm={() => borrar && deleteReceso(uid, borrar.id)}
+      >
+        Las clases de esos días vuelven a contar en todos los cursos, con lo que se haya registrado.
+      </ConfirmDialog>
+    </Page>
+  );
+}
+
+/** El año en curso, o el próximo ciclo si ya terminaron las clases de este año y hay cursos armados para el siguiente. */
+function anioInicial(activos: { fechaInicio: ISODate; fechaFin: ISODate }[], hoy: ISODate): number {
+  const actual = Number(hoy.slice(0, 4));
+  if (activos.some((c) => c.fechaInicio <= hoy && hoy <= c.fechaFin)) return actual;
+  const futuros = activos.filter((c) => c.fechaInicio > hoy).map((c) => Number(c.fechaInicio.slice(0, 4)));
+  return futuros.length ? Math.min(...futuros) : actual;
+}
+
+/** Los meses del año en que hay algún curso activo (todo el año si no hay ninguno). */
+function mesesConCursos(activos: { fechaInicio: ISODate; fechaFin: ISODate }[], anio: number): { desde: string; hasta: string } {
+  const del = activos.filter((c) => c.fechaInicio <= `${anio}-12-31` && c.fechaFin >= `${anio}-01-01`);
+  if (!del.length) return { desde: `${anio}-01`, hasta: `${anio}-12` };
+  const desde = del.reduce((m, c) => (c.fechaInicio < m ? c.fechaInicio : m), `${anio}-12-31`);
+  const hasta = del.reduce((m, c) => (c.fechaFin > m ? c.fechaFin : m), `${anio}-01-01`);
+  return { desde: (desde < `${anio}-01-01` ? `${anio}-01-01` : desde).slice(0, 7), hasta: (hasta > `${anio}-12-31` ? `${anio}-12-31` : hasta).slice(0, 7) };
+}
+
+function RecesoDialog({
+  desdeInicial,
+  onClose,
+  onSave,
+}: {
+  desdeInicial: ISODate;
+  onClose: () => void;
+  onSave: (r: Omit<Receso, 'id'>) => void;
+}) {
+  const [nombre, setNombre] = useState('Receso invernal');
+  const [desde, setDesde] = useState(desdeInicial);
+  const [hasta, setHasta] = useState('');
+  const valido = nombre.trim() && desde && hasta && desde <= hasta;
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle>Marcar receso</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <TextField label="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <TextField label="Desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+          <TextField
+            label="Hasta"
+            type="date"
+            value={hasta}
+            onChange={(e) => setHasta(e.target.value)}
+            error={!!hasta && hasta < desde}
+            helperText={hasta && hasta < desde ? 'Tiene que ser posterior a "Desde"' : 'Último día sin clases (inclusive).'}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+          <Box>
+            <Typography variant="body2" color="text.secondary">
+              Aplica a todos tus cursos. Lo que hayas registrado en esos días no se borra: si eliminás el receso, vuelve a aparecer.
+            </Typography>
+          </Box>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancelar</Button>
+        <Button variant="contained" disabled={!valido} onClick={() => onSave({ nombre: nombre.trim(), desde, hasta })}>
+          Guardar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

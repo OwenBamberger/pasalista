@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { User } from 'firebase/auth';
-import type { Course, Profile, SessionDoc, Slot } from '../domain/types';
+import type { ClaseExtra, Course, Profile, Receso, SessionDoc, Slot } from '../domain/types';
 
 export interface AuthState {
   user: User | null;
@@ -19,6 +19,7 @@ export function useUid(): string {
 export interface CourseSchedule {
   slots: Slot[];
   sessions: SessionDoc[];
+  extras: ClaseExtra[];
   loaded: boolean;
 }
 
@@ -27,6 +28,8 @@ export interface DataState {
   courses: Course[];
   coursesLoaded: boolean;
   schedules: Record<string, CourseSchedule>;
+  /** Recesos del docente: valen para todos sus cursos. */
+  recesos: Receso[];
 }
 
 export const DataContext = createContext<DataState>({
@@ -34,11 +37,12 @@ export const DataContext = createContext<DataState>({
   courses: [],
   coursesLoaded: false,
   schedules: {},
+  recesos: [],
 });
 
 export const useData = () => useContext(DataContext);
 
-const VACIO: CourseSchedule = { slots: [], sessions: [], loaded: false };
+const VACIO: CourseSchedule = { slots: [], sessions: [], extras: [], loaded: false };
 
 export function useCourse(courseId: string | undefined) {
   const { courses, coursesLoaded, schedules } = useData();

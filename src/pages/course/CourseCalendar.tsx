@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
-import { Box, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 import { useNavigate, useOutletContext } from 'react-router';
 import MonthCalendar, { type MarcaDia } from '../../components/MonthCalendar';
 import { marcaDeClase, mesDe } from '../../components/marcas';
+import ClaseExtraDialog from '../../components/ClaseExtraDialog';
+import { useData, useUid } from '../../data/contexts';
 import { useClasesDeCurso } from '../../data/useClases';
+import { addExtra } from '../../data/writes';
+import { enReceso } from '../../domain/schedule';
 import { maxDate, minDate, todayISO } from '../../domain/dates';
 import { COLOR_ESTADO } from '../../domain/labels';
 import { estadisticasCurso } from '../../domain/stats';
@@ -21,7 +26,10 @@ export default function CourseCalendar() {
   const { course, schedule } = useOutletContext<CourseOutletContext>();
   const clases = useClasesDeCurso(course, schedule);
   const navigate = useNavigate();
+  const uid = useUid();
+  const { recesos } = useData();
   const hoy = todayISO();
+  const [extraEn, setExtraEn] = useState<ISODate | null>(null);
   const [mes, setMes] = useState(mesDe(minDate(maxDate(hoy, course.fechaInicio), course.fechaFin)));
 
   const marcas = useMemo(() => {
@@ -36,7 +44,9 @@ export default function CourseCalendar() {
     const delDia = clases.filter((c) => c.fecha === fecha);
     const elegida = delDia.find((c) => !c.doc && c.fecha <= hoy) ?? delDia[0];
     if (elegida) navigate(`../asistencia?clase=${encodeURIComponent(elegida.key)}`);
+    else if (!enReceso(fecha, recesos)) setExtraEn(fecha);
   };
+  const ultimaDuracion = clases.find((c) => c.origen === 'regla')?.duracionMin ?? 60;
 
   const cifras = [
     { label: 'Previstas en el año', valor: stats.previstas },
@@ -73,6 +83,8 @@ export default function CourseCalendar() {
             onDia={abrir}
             minMes={mesDe(course.fechaInicio)}
             maxMes={mesDe(course.fechaFin)}
+            todosClickables
+            sombreado={(f) => enReceso(f, recesos)}
           />
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, mt: 2, justifyContent: 'center' }}>
             {LEYENDA.map((l) => (
@@ -87,10 +99,31 @@ export default function CourseCalendar() {
             </Stack>
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2, textAlign: 'center' }}>
-            Tocá un día para ver o corregir su asistencia.
+            Tocá un día para ver o corregir su asistencia, o un día sin clase para agregar una clase extra.
           </Typography>
+          <Box sx={{ textAlign: 'center', mt: 1 }}>
+            <Button startIcon={<AddIcon />} onClick={() => setExtraEn(hoy >= course.fechaInicio && hoy <= course.fechaFin ? hoy : course.fechaInicio)}>
+              Agregar clase extra
+            </Button>
+          </Box>
         </CardContent>
       </Card>
+      {extraEn && (
+        <ClaseExtraDialog
+          course={course}
+          titulo="Agregar clase extra"
+          descripcion="Cuenta como una clase prevista más, y se pasa lista como cualquier otra."
+          inicial={{ fecha: extraEn, horaInicio: '', duracionMin: ultimaDuracion }}
+          confirmar="Agregar"
+          ocupadas={clases}
+          onClose={() => setExtraEn(null)}
+          onSave={(d) => {
+            const key = addExtra(uid, course.id, d);
+            setExtraEn(null);
+            navigate(`../asistencia?clase=${encodeURIComponent(key)}`);
+          }}
+        />
+      )}
     </Box>
   );
 }
