@@ -12,8 +12,11 @@ import Attendance from './pages/course/Attendance';
 import CourseCalendar from './pages/course/CourseCalendar';
 import Students from './pages/course/Students';
 import CourseSettings from './pages/course/CourseSettings';
+import Grades from './pages/course/Grades';
+import CourseStats from './pages/course/CourseStats';
 import Profile from './pages/Profile';
-import ComingSoon from './pages/ComingSoon';
+import GlobalStats from './pages/GlobalStats';
+import GeneralCalendar from './pages/GeneralCalendar';
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -49,21 +52,13 @@ export default function App() {
             <Route path="asistencia" element={<Attendance />} />
             <Route path="calendario" element={<CourseCalendar />} />
             <Route path="alumnos" element={<Students />} />
+            <Route path="notas" element={<Grades />} />
             <Route path="configuracion" element={<CourseSettings />} />
-            <Route
-              path="estadisticas"
-              element={<ComingSoon titulo="Estadísticas del curso" detalle="Llegan en la próxima etapa, junto con las notas y el PDF." />}
-            />
+            <Route path="estadisticas" element={<CourseStats />} />
           </Route>
           <Route path="archivados" element={<Courses archivados />} />
-          <Route
-            path="estadisticas"
-            element={<ComingSoon titulo="Estadísticas" detalle="Llegan en la próxima etapa, junto con las notas y el PDF." />}
-          />
-          <Route
-            path="calendario"
-            element={<ComingSoon titulo="Calendario" detalle="El calendario anual con todos tus cursos llega en una próxima etapa." />}
-          />
+          <Route path="estadisticas" element={<GlobalStats />} />
+          <Route path="calendario" element={<GeneralCalendar />} />
           <Route path="perfil" element={<Profile />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

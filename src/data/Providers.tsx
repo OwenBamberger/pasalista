@@ -3,9 +3,9 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { onSnapshot, type QuerySnapshot } from 'firebase/firestore';
 import { auth } from '../lib/firebase';
 import { trackStartupPendingWrites } from '../lib/sync';
-import type { Course, Profile, SessionDoc, Slot } from '../domain/types';
+import type { ClaseExtra, Course, Profile, Receso, SessionDoc, Slot } from '../domain/types';
 import { AuthContext, DataContext, type CourseSchedule, type DataState } from './contexts';
-import { coursesCol, sessionsCol, slotsCol, userRef } from './refs';
+import { coursesCol, extrasCol, recesosCol, sessionsCol, slotsCol, userRef } from './refs';
 
 function docsDe<T>(snap: QuerySnapshot): T[] {
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T);
@@ -25,7 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 /**
- * Escucha en vivo el perfil, los cursos y las franjas y clases de cada curso.
+ * Escucha en vivo el perfil, los recesos, los cursos y las franjas, clases y clases extra de cada curso.
  * Los datos de un docente son pocos, así que se cargan todos y todo se calcula en el cliente.
  */
 export function DataProvider({ uid, children }: { uid: string; children: ReactNode }) {
@@ -33,10 +33,12 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
   const [courses, setCourses] = useState<Course[]>([]);
   const [coursesLoaded, setCoursesLoaded] = useState(false);
   const [schedules, setSchedules] = useState<Record<string, CourseSchedule>>({});
+  const [recesos, setRecesos] = useState<Receso[]>([]);
   const listeners = useRef(new Map<string, () => void>());
 
   useEffect(() => {
     const offProfile = onSnapshot(userRef(uid), (snap) => setProfile((snap.data() as Profile) ?? null));
+    const offRecesos = onSnapshot(recesosCol(uid), (snap) => setRecesos(docsDe<Receso>(snap)));
     const offCourses = onSnapshot(coursesCol(uid), (snap) => {
       setCourses(docsDe<Course>(snap));
       setCoursesLoaded(true);
@@ -44,6 +46,7 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
     const activos = listeners.current;
     return () => {
       offProfile();
+      offRecesos();
       offCourses();
       activos.forEach((off) => off());
       activos.clear();
@@ -67,25 +70,27 @@ export function DataProvider({ uid, children }: { uid: string; children: ReactNo
     }
     for (const id of actuales) {
       if (activos.has(id)) continue;
-      const parcial = { slots: false, sessions: false };
-      const actualizar = (patch: Partial<CourseSchedule>, cual: 'slots' | 'sessions') => {
+      const parcial = { slots: false, sessions: false, extras: false };
+      const actualizar = (patch: Partial<CourseSchedule>, cual: keyof typeof parcial) => {
         parcial[cual] = true;
         setSchedules((prev) => {
-          const previo = prev[id] ?? { slots: [], sessions: [], loaded: false };
-          return { ...prev, [id]: { ...previo, ...patch, loaded: parcial.slots && parcial.sessions } };
+          const previo = prev[id] ?? { slots: [], sessions: [], extras: [], loaded: false };
+          return { ...prev, [id]: { ...previo, ...patch, loaded: parcial.slots && parcial.sessions && parcial.extras } };
         });
       };
       const offSlots = onSnapshot(slotsCol(uid, id), (s) => actualizar({ slots: docsDe<Slot>(s) }, 'slots'));
       const offSessions = onSnapshot(sessionsCol(uid, id), (s) =>
         actualizar({ sessions: docsDe<SessionDoc>(s) }, 'sessions'),
       );
+      const offExtras = onSnapshot(extrasCol(uid, id), (s) => actualizar({ extras: docsDe<ClaseExtra>(s) }, 'extras'));
       activos.set(id, () => {
         offSlots();
         offSessions();
+        offExtras();
       });
     }
   }, [uid, ids]);
 
-  const value: DataState = { profile, courses, coursesLoaded, schedules };
+  const value: DataState = { profile, courses, coursesLoaded, schedules, recesos };
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

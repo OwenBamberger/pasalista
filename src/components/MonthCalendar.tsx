@@ -6,14 +6,14 @@ import { es } from 'date-fns/locale';
 import { addDaysISO, isoWeekday, parseDate, toISODate } from '../domain/dates';
 import type { ISODate } from '../domain/types';
 
+import { moverMes, type Mes } from './marcas';
+
 export interface MarcaDia {
   color: string;
   /** Relleno = clase pasada (registrada o pendiente); contorno = clase futura. */
   relleno: boolean;
   titulo: string;
 }
-
-import { moverMes, type Mes } from './marcas';
 
 const INICIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
@@ -26,15 +26,22 @@ export default function MonthCalendar({
   compacto = false,
   minMes,
   maxMes,
+  sombreado,
+  todosClickables = false,
 }: {
   mes: Mes;
-  onMes: (m: Mes) => void;
+  /** Sin onMes no se muestran las flechas para cambiar de mes. */
+  onMes?: (m: Mes) => void;
   marcas: Record<ISODate, MarcaDia[]>;
   hoy: ISODate;
   onDia?: (fecha: ISODate) => void;
   compacto?: boolean;
   minMes?: Mes;
   maxMes?: Mes;
+  /** Días a sombrear (por ejemplo, el receso invernal). */
+  sombreado?: (fecha: ISODate) => boolean;
+  /** onDia también para días sin clases. */
+  todosClickables?: boolean;
 }) {
   const primero = toISODate(startOfMonth(parseDate(`${mes}-01`)));
   const ultimo = toISODate(endOfMonth(parseDate(primero)));
@@ -46,15 +53,19 @@ export default function MonthCalendar({
   return (
     <Box>
       <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
-        <IconButton size="small" aria-label="Mes anterior" disabled={!!minMes && mes <= minMes} onClick={() => onMes(moverMes(mes, -1))}>
-          <ChevronLeft />
-        </IconButton>
+        {onMes && (
+          <IconButton size="small" aria-label="Mes anterior" disabled={!!minMes && mes <= minMes} onClick={() => onMes(moverMes(mes, -1))}>
+            <ChevronLeft />
+          </IconButton>
+        )}
         <Typography sx={{ flexGrow: 1, textAlign: 'center', fontWeight: 600, textTransform: 'capitalize' }}>
           {format(parseDate(primero), 'MMMM yyyy', { locale: es })}
         </Typography>
-        <IconButton size="small" aria-label="Mes siguiente" disabled={!!maxMes && mes >= maxMes} onClick={() => onMes(moverMes(mes, 1))}>
-          <ChevronRight />
-        </IconButton>
+        {onMes && (
+          <IconButton size="small" aria-label="Mes siguiente" disabled={!!maxMes && mes >= maxMes} onClick={() => onMes(moverMes(mes, 1))}>
+            <ChevronRight />
+          </IconButton>
+        )}
       </Stack>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 0.5, justifyItems: 'center' }}>
         {INICIALES.map((d, i) => (
@@ -66,7 +77,8 @@ export default function MonthCalendar({
           if (!f) return <Box key={`v${i}`} />;
           const ms = marcas[f] ?? [];
           const principal = ms[0];
-          const clickable = !!onDia && ms.length > 0;
+          const clickable = !!onDia && (ms.length > 0 || todosClickables);
+          const enSombra = sombreado?.(f) ?? false;
           return (
             <ButtonBase
               key={f}
@@ -75,7 +87,14 @@ export default function MonthCalendar({
               title={ms.map((m) => m.titulo).join('\n') || undefined}
               aria-label={ms.length ? `${f}: ${ms.map((m) => m.titulo).join(', ')}` : undefined}
               data-fecha={f}
-              sx={{ width: tam, height: tam, borderRadius: '50%', flexDirection: 'column', position: 'relative' }}
+              sx={{
+                width: tam,
+                height: tam,
+                borderRadius: enSombra ? 1 : '50%',
+                flexDirection: 'column',
+                position: 'relative',
+                bgcolor: enSombra ? 'rgba(144,164,174,0.3)' : undefined,
+              }}
             >
               <Box
                 sx={{

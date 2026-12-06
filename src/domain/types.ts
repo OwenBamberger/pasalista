@@ -1,3 +1,5 @@
+import type { ColumnaNota, ValorNota } from './grades';
+
 /** Fecha local en formato `yyyy-MM-dd`. Nunca se guardan timestamps para fechas de clase. */
 export type ISODate = string;
 /** Hora local en formato `HH:mm`. */
@@ -20,6 +22,10 @@ export interface Course {
   /** Timestamp ISO de cuándo se archivó, o null si está activo. */
   archivadoEn: string | null;
   creadoEn: string;
+  /** Columnas de la planilla de notas. Si falta, se usan las 4 por defecto. */
+  columnasNota?: ColumnaNota[];
+  /** Último día del 1.er cuatrimestre (para separar estadísticas). Si falta, se usa el 31 de julio. */
+  finPrimerCuatrimestre?: ISODate;
 }
 
 export interface Student {
@@ -32,6 +38,8 @@ export interface Student {
   fechaAlta: ISODate | null;
   /** Hasta cuándo estuvo inscripto (null = sigue en el curso). */
   fechaBaja: ISODate | null;
+  /** Notas por id de columna. */
+  notas?: Record<string, ValorNota>;
 }
 
 /**
@@ -48,7 +56,8 @@ export interface Slot {
   vigenteHasta: ISODate | null;
 }
 
-export type EstadoClase = 'dada' | 'docenteAusente' | 'suspendida';
+/** `movida`: la clase se pasó a otro día (una clase extra); no cuenta en ningún total. */
+export type EstadoClase = 'dada' | 'docenteAusente' | 'suspendida' | 'movida';
 export type MotivoSuspension = 'paro' | 'feriado' | 'otro';
 export type CausaAusenciaDocente = 'enfermedad' | 'causasPrivadas' | 'otrasCausas' | 'injustificada';
 export type TipoAusencia = 'ausente';
@@ -73,6 +82,28 @@ export interface SessionDoc {
   ausencias: Record<string, TipoAusencia>;
   /** Timestamp ISO de cuándo se registró. */
   tomadaEn: string;
+  /** Si estado = movida: fecha de la clase extra que la reemplaza. */
+  movidaA?: ISODate | null;
+}
+
+/** Una clase puntual fuera del horario semanal (recuperación, o una clase movida a otro día). */
+export interface ClaseExtra {
+  id: string;
+  fecha: ISODate;
+  horaInicio: HoraLocal;
+  duracionMin: number;
+  /** Si reemplaza a una clase movida: su fecha original. */
+  reemplazaA?: ISODate | null;
+  /** Clave del registro de la clase movida, para restaurarla si se borra esta. */
+  reemplazaClave?: string | null;
+}
+
+/** Período sin clases para todos los cursos (receso invernal). Las clases en esas fechas no existen. */
+export interface Receso {
+  id: string;
+  nombre: string;
+  desde: ISODate;
+  hasta: ISODate;
 }
 
 /** Una clase del curso: calculada desde una regla, con su registro si existe. */
@@ -89,4 +120,6 @@ export interface Clase {
 export interface Profile {
   nombre: string;
   modoConteoDefault: ModoConteo;
+  /** Columnas de notas que copian los cursos nuevos. */
+  plantillaNotas?: ColumnaNota[];
 }

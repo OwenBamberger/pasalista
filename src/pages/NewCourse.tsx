@@ -24,7 +24,7 @@ function cicloPorDefecto(hoy = new Date()): number {
 export default function NewCourse() {
   const uid = useUid();
   const navigate = useNavigate();
-  const { courses, profile } = useData();
+  const { courses, profile, recesos } = useData();
   const ciclo = cicloPorDefecto();
 
   const [nombre, setNombre] = useState('');
@@ -46,9 +46,9 @@ export default function NewCourse() {
   const resumen = useMemo(() => {
     if (!fechasOk || !franjasOk) return null;
     const slots = franjas.map((f, i) => ({ ...f, id: String(i), vigenteDesde: null, vigenteHasta: null }));
-    const clases = expandirClases({ course: { fechaInicio, fechaFin }, slots, sessions: [] });
+    const clases = expandirClases({ course: { fechaInicio, fechaFin }, slots, sessions: [], recesos });
     return { dias: clases.length, previstas: estadisticasCurso(clases, modo, todayISO()).previstas };
-  }, [franjas, fechaInicio, fechaFin, modo, fechasOk, franjasOk]);
+  }, [franjas, fechaInicio, fechaFin, modo, fechasOk, franjasOk, recesos]);
 
   function guardar(e: FormEvent) {
     e.preventDefault();
@@ -65,6 +65,8 @@ export default function NewCourse() {
         fechaFin,
         modoConteo: modo,
         ordenAlumnos: 'alfabetico',
+        // Los cursos nuevos copian la plantilla de notas del perfil, si hay una.
+        ...(profile?.plantillaNotas ? { columnasNota: profile.plantillaNotas } : {}),
       },
       franjas.map((f) => ({ ...f, vigenteDesde: null, vigenteHasta: null })),
     );

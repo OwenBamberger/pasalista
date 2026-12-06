@@ -9,6 +9,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
+  Checkbox,
   IconButton,
   List,
   ListItem,
@@ -21,6 +23,7 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVert from '@mui/icons-material/MoreVert';
+import ContentCopy from '@mui/icons-material/ContentCopy';
 import { useNavigate, useOutletContext } from 'react-router';
 import ColorPicker from '../../components/ColorPicker';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -29,10 +32,22 @@ import SlotFields from '../../components/SlotFields';
 import { describirFranja, franjaValida, type CamposFranja } from '../../components/format';
 import { useUid } from '../../data/contexts';
 import { useClasesDeCurso } from '../../data/useClases';
-import { addSlot, changeSlotFrom, deleteCourse, deleteSlot, setArchived, updateCourse, updateSlot } from '../../data/writes';
+import { useStudents } from '../../data/useStudents';
+import {
+  addSlot,
+  changeSlotFrom,
+  deleteCourse,
+  deleteSlot,
+  duplicateCourse,
+  setArchived,
+  updateCourse,
+  updateSlot,
+} from '../../data/writes';
+import { alumnosParaDuplicar, franjasParaDuplicar, nombreParaOtroAnio, sumarAnio } from '../../domain/duplicate';
 import { formatFecha, todayISO } from '../../domain/dates';
 import { franjaTerminada } from '../../domain/schedule';
 import { estadisticasCurso } from '../../domain/stats';
+import { finPrimerCuatrimestre } from '../../domain/periods';
 import type { Course, Slot } from '../../domain/types';
 import type { CourseOutletContext } from './CourseLayout';
 
@@ -49,28 +64,30 @@ export default function CourseSettings() {
             <CountingModeField value={course.modoConteo} onChange={(m) => updateCourse(uid, course.id, { modoConteo: m })} />
           </CardContent>
         </Card>
+        <Duplicar />
         <Archivar />
       </Stack>
     </Box>
   );
 }
 
-function DatosCurso({ course }: { course: Course }) {
-  const uid = useUid();
-  const [d, setD] = useState({
+function datosIniciales(course: Course) {
+  return {
     nombre: course.nombre,
     materia: course.materia,
     escuela: course.escuela,
     fechaInicio: course.fechaInicio,
     fechaFin: course.fechaFin,
-  });
+    finPrimerCuatrimestre: finPrimerCuatrimestre(course),
+  };
+}
+
+function DatosCurso({ course }: { course: Course }) {
+  const uid = useUid();
+  const [d, setD] = useState(() => datosIniciales(course));
   const fechasOk = d.fechaInicio && d.fechaFin && d.fechaInicio <= d.fechaFin;
-  const cambiado =
-    d.nombre !== course.nombre ||
-    d.materia !== course.materia ||
-    d.escuela !== course.escuela ||
-    d.fechaInicio !== course.fechaInicio ||
-    d.fechaFin !== course.fechaFin;
+  const inicial = datosIniciales(course);
+  const cambiado = (Object.keys(inicial) as (keyof typeof inicial)[]).some((k) => d[k] !== inicial[k]);
 
   return (
     <Card>
@@ -95,12 +112,18 @@ function DatosCurso({ course }: { course: Course }) {
               slotProps={{ inputLabel: { shrink: true } }}
             />
           </Stack>
+          <TextField
+            label="Fin del 1.er cuatrimestre"
+            type="date"
+            value={d.finPrimerCuatrimestre}
+            onChange={(e) => setD({ ...d, finPrimerCuatrimestre: e.target.value })}
+            helperText="Separa las estadísticas del 1.er y del 2.º cuatrimestre."
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
           {cambiado && (
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
               <Button
-                onClick={() =>
-                  setD({ nombre: course.nombre, materia: course.materia, escuela: course.escuela, fechaInicio: course.fechaInicio, fechaFin: course.fechaFin })
-                }
+                onClick={() => setD(datosIniciales(course))}
               >
                 Descartar
               </Button>
@@ -114,6 +137,7 @@ function DatosCurso({ course }: { course: Course }) {
                     materia: d.materia.trim(),
                     escuela: d.escuela.trim(),
                     cicloLectivo: Number(d.fechaInicio.slice(0, 4)),
+                    finPrimerCuatrimestre: d.finPrimerCuatrimestre || finPrimerCuatrimestre({ cicloLectivo: Number(d.fechaInicio.slice(0, 4)) }),
                   })
                 }
               >
@@ -340,6 +364,107 @@ function FranjaDialog({
           }}
         >
           Guardar
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function Duplicar() {
+  const { course } = useOutletContext<CourseOutletContext>();
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <Card>
+      <CardContent>
+        <Typography variant="h6" gutterBottom>
+          Duplicar para otro año
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Crea un curso nuevo con los mismos horarios, columnas de notas y, si querés, la misma lista de alumnos. La asistencia y las
+          notas no se copian.
+        </Typography>
+        <Button variant="outlined" startIcon={<ContentCopy />} onClick={() => setAbierto(true)}>
+          Duplicar curso
+        </Button>
+      </CardContent>
+      {abierto && <DuplicarDialog course={course} onClose={() => setAbierto(false)} />}
+    </Card>
+  );
+}
+
+function DuplicarDialog({ course, onClose }: { course: Course; onClose: () => void }) {
+  const uid = useUid();
+  const navigate = useNavigate();
+  const { schedule } = useOutletContext<CourseOutletContext>();
+  const { students } = useStudents(course.id, course.ordenAlumnos);
+  const [nombre, setNombre] = useState(() => nombreParaOtroAnio(course.nombre, course.cicloLectivo, course.cicloLectivo + 1));
+  const [fechaInicio, setInicio] = useState(() => sumarAnio(course.fechaInicio));
+  const [fechaFin, setFin] = useState(() => sumarAnio(course.fechaFin));
+  const [color, setColor] = useState(course.color);
+  const [conAlumnos, setConAlumnos] = useState(true);
+  const franjas = useMemo(() => franjasParaDuplicar(schedule.slots, course), [schedule.slots, course]);
+  const alumnos = alumnosParaDuplicar(students);
+  const valido = nombre.trim() && fechaInicio && fechaFin && fechaInicio <= fechaFin;
+
+  function crear() {
+    if (!valido) return;
+    const fin1 = course.finPrimerCuatrimestre ? sumarAnio(course.finPrimerCuatrimestre, Number(fechaInicio.slice(0, 4)) - course.cicloLectivo) : undefined;
+    const id = duplicateCourse(
+      uid,
+      course,
+      { nombre: nombre.trim(), fechaInicio, fechaFin, color, finPrimerCuatrimestre: fin1 },
+      franjas,
+      conAlumnos ? alumnos : [],
+    );
+    navigate(`/cursos/${id}/configuracion`);
+  }
+
+  return (
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Duplicar "{course.nombre}"</DialogTitle>
+      <DialogContent>
+        <Stack spacing={2} sx={{ pt: 1 }}>
+          <TextField label="Nombre del curso nuevo" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
+          <Stack direction="row" spacing={1.5}>
+            <TextField
+              label="Inicio de clases"
+              type="date"
+              value={fechaInicio}
+              onChange={(e) => setInicio(e.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ flex: 1 }}
+            />
+            <TextField
+              label="Fin de clases"
+              type="date"
+              value={fechaFin}
+              onChange={(e) => setFin(e.target.value)}
+              error={!!fechaFin && fechaFin < fechaInicio}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ flex: 1 }}
+            />
+          </Stack>
+          <ColorPicker value={color} onChange={setColor} />
+          <Box>
+            <Typography variant="subtitle2">Horarios</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {franjas.length ? franjas.map(describirFranja).join(' · ') : 'Sin horarios: los podés agregar después.'}
+            </Typography>
+          </Box>
+          <FormControlLabel
+            control={<Checkbox checked={conAlumnos} onChange={(e) => setConAlumnos(e.target.checked)} />}
+            label={`Copiar la lista de alumnos (${alumnos.length})`}
+            disabled={alumnos.length === 0}
+          />
+          <Typography variant="caption" color="text.secondary">
+            Después podés ajustar horarios y alumnos en el curso nuevo. Este curso queda igual; si ya terminó, archivalo.
+          </Typography>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Cancelar</Button>
+        <Button variant="contained" disabled={!valido} onClick={crear}>
+          Crear curso
         </Button>
       </DialogActions>
     </Dialog>

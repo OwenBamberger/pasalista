@@ -50,6 +50,8 @@ export function estadisticasCurso(clases: Clase[], modo: ModoConteo, hoy: ISODat
   };
 
   for (const c of clases) {
+    // Una clase movida a otro día no cuenta: la reemplaza la clase extra.
+    if (c.doc?.estado === 'movida') continue;
     const u = unidadesDeClase(c.duracionMin, modo);
     r.previstas += u;
     if (c.fecha <= hoy) r.previstasHastaHoy += u;
@@ -65,7 +67,7 @@ export function estadisticasCurso(clases: Clase[], modo: ModoConteo, hoy: ISODat
       r.docenteAusente.total += u;
       r.docenteAusente.porCausa[causa] += u;
       r.docenteAusente.fechas.push({ fecha: c.fecha, unidades: u, detalle: causa });
-    } else {
+    } else if (doc.estado === 'suspendida') {
       const motivo = doc.motivoSuspension ?? 'otro';
       r.suspendidas.total += u;
       r.suspendidas.porMotivo[motivo] += u;

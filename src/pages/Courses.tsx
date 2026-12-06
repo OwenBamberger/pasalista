@@ -29,7 +29,7 @@ import type { Course } from '../domain/types';
 
 export default function Courses({ archivados }: { archivados: boolean }) {
   const uid = useUid();
-  const { courses, coursesLoaded, schedules } = useData();
+  const { courses, coursesLoaded, schedules, recesos } = useData();
   const [aBorrar, setABorrar] = useState<Course | null>(null);
   const hoy = todayISO();
 
@@ -60,7 +60,7 @@ export default function Courses({ archivados }: { archivados: boolean }) {
         {lista.map((c) => {
           const sch = schedules[c.id];
           const olvidadas = sch?.loaded
-            ? clasesPendientes(expandirClases({ course: c, slots: sch.slots, sessions: sch.sessions }), hoy).olvidadas.length
+            ? clasesPendientes(expandirClases({ course: c, slots: sch.slots, sessions: sch.sessions, extras: sch.extras, recesos }), hoy).olvidadas.length
             : 0;
           return (
             <Grid key={c.id} size={{ xs: 12, sm: 6, md: 4 }}>
