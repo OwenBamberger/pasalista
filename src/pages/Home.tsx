@@ -1,0 +1,186 @@
+import { useMemo, useState } from 'react';
+import {
+  Box,
+  Button,
+  Card,
+  CardActionArea,
+  CardContent,
+  Chip,
+  Grid,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  Stack,
+  Typography,
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import { Link as RouterLink } from 'react-router';
+import CourseAvatar from '../components/CourseAvatar';
+import MonthCalendar, { type MarcaDia } from '../components/MonthCalendar';
+import { mesDe } from '../components/marcas';
+import { plural } from '../components/format';
+import { useData } from '../data/contexts';
+import { useClasesActivas, type ClaseDeCurso } from '../data/useClases';
+import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
+import { CAUSAS_AUSENCIA_DOCENTE, MOTIVOS_SUSPENSION } from '../domain/labels';
+import { clasesPendientes } from '../domain/pending';
+import type { ISODate } from '../domain/types';
+
+const enlace = (c: ClaseDeCurso) => `/cursos/${c.course.id}/asistencia?clase=${encodeURIComponent(c.key)}`;
+
+function EstadoChip({ c }: { c: ClaseDeCurso }) {
+  const doc = c.doc;
+  if (!doc) return <Chip size="small" color="warning" label="Pendiente" />;
+  if (doc.estado === 'dada') return <Chip size="small" color="success" icon={<CheckCircle />} label="Tomada" />;
+  if (doc.estado === 'docenteAusente')
+    return <Chip size="small" color="error" variant="outlined" label={`Ausente: ${CAUSAS_AUSENCIA_DOCENTE[doc.causaAusenciaDocente ?? 'otrasCausas'].toLowerCase()}`} />;
+  return <Chip size="small" variant="outlined" label={MOTIVOS_SUSPENSION[doc.motivoSuspension ?? 'otro']} />;
+}
+
+export default function Home() {
+  const { profile, courses, coursesLoaded } = useData();
+  const { clases, loaded } = useClasesActivas();
+  const hoy = todayISO();
+  const [mes, setMes] = useState(mesDe(hoy));
+  const [verTodas, setVerTodas] = useState(false);
+
+  const { hoy: deHoy, olvidadas } = useMemo(() => clasesPendientes(clases, hoy), [clases, hoy]);
+  const activos = courses.filter((c) => !c.archivadoEn).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+  const marcas = useMemo(() => {
+    const m: Record<ISODate, MarcaDia[]> = {};
+    for (const c of clases) {
+      if (c.fecha.slice(0, 7) !== mes) continue;
+      (m[c.fecha] ??= []).push({ color: c.course.color, relleno: true, titulo: `${c.horaInicio} ${c.course.nombre}` });
+    }
+    return m;
+  }, [clases, mes]);
+
+  const pendientesHoy = deHoy.filter((c) => !c.doc).length;
+  const visibles = verTodas ? olvidadas : olvidadas.slice(0, 8);
+
+  if (coursesLoaded && activos.length === 0) {
+    return (
+      <Box sx={{ p: 3, maxWidth: 600, mx: 'auto', textAlign: 'center' }}>
+        <Typography variant="h5" sx={{ fontWeight: 700, mt: 4 }} gutterBottom>
+          ¡Hola{profile?.nombre ? `, ${profile.nombre}` : ''}!
+        </Typography>
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          Para empezar, creá tu primer curso con sus horarios. Después vas a poder agregar los alumnos y pasar lista todos los días.
+        </Typography>
+        <Button variant="contained" size="large" startIcon={<AddIcon />} component={RouterLink} to="/cursos/nuevo">
+          Crear mi primer curso
+        </Button>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1200, mx: 'auto' }}>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>
+        Hola{profile?.nombre ? `, ${profile.nombre}` : ''}
+      </Typography>
+      <Typography color="text.secondary" sx={{ mb: 3, '&::first-letter': { textTransform: 'uppercase' } }}>
+        {formatFechaLarga(hoy)}
+      </Typography>
+
+      <Grid container spacing={3}>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
+            Hoy {loaded && deHoy.length > 0 && <Typography component="span" color="text.secondary">· {pendientesHoy === 0 ? 'todo al día' : `${plural(pendientesHoy, 'pendiente')}`}</Typography>}
+          </Typography>
+          {loaded && deHoy.length === 0 && (
+            <Card sx={{ p: 2, mb: 3 }}>
+              <Typography color="text.secondary">Hoy no tenés clases.</Typography>
+            </Card>
+          )}
+          <Stack spacing={1.5} sx={{ mb: 3 }} data-testid="clases-hoy">
+            {deHoy.map((c) => (
+              <Card key={`${c.course.id}/${c.key}`} sx={{ borderLeft: 6, borderLeftColor: c.course.color }}>
+                <CardActionArea component={RouterLink} to={enlace(c)}>
+                  <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }} noWrap>
+                        {c.course.nombre}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {c.horaInicio} · {formatDuracion(c.duracionMin)}
+                        {c.course.materia && ` · ${c.course.materia}`}
+                      </Typography>
+                    </Box>
+                    <EstadoChip c={c} />
+                  </CardContent>
+                </CardActionArea>
+              </Card>
+            ))}
+          </Stack>
+
+          {olvidadas.length > 0 && (
+            <>
+              <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
+                Te olvidaste de pasar lista{' '}
+                <Typography component="span" color="text.secondary">
+                  · {olvidadas.length}
+                </Typography>
+              </Typography>
+              <Card sx={{ mb: 3 }}>
+                <List disablePadding data-testid="clases-olvidadas">
+                  {visibles.map((c) => (
+                    <ListItemButton key={`${c.course.id}/${c.key}`} component={RouterLink} to={enlace(c)} divider>
+                      <ListItemIcon sx={{ minWidth: 44 }}>
+                        <CourseAvatar course={c.course} size={30} />
+                      </ListItemIcon>
+                      <ListItemText
+                        primary={c.course.nombre}
+                        secondary={`${formatFecha(c.fecha, "EEEE d/MM")} · ${c.horaInicio}`}
+                        slotProps={{ secondary: { sx: { '&::first-letter': { textTransform: 'uppercase' } } } }}
+                      />
+                      <Chip size="small" color="warning" variant="outlined" label="Completar" />
+                    </ListItemButton>
+                  ))}
+                </List>
+                {olvidadas.length > visibles.length && (
+                  <Button fullWidth onClick={() => setVerTodas(true)}>
+                    Ver las {olvidadas.length}
+                  </Button>
+                )}
+              </Card>
+            </>
+          )}
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Card sx={{ mb: 3 }}>
+            <CardContent>
+              <MonthCalendar mes={mes} onMes={setMes} marcas={marcas} hoy={hoy} compacto />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent sx={{ pb: 1 }}>
+              <Stack direction="row" sx={{ alignItems: 'center' }}>
+                <Typography component="h2" variant="h6" sx={{ flexGrow: 1 }}>
+                  Mis cursos
+                </Typography>
+                <Button size="small" startIcon={<AddIcon />} component={RouterLink} to="/cursos/nuevo">
+                  Nuevo
+                </Button>
+              </Stack>
+            </CardContent>
+            <List dense disablePadding>
+              {activos.map((c) => (
+                <ListItemButton key={c.id} component={RouterLink} to={`/cursos/${c.id}`}>
+                  <ListItemIcon sx={{ minWidth: 44 }}>
+                    <CourseAvatar course={c} size={30} />
+                  </ListItemIcon>
+                  <ListItemText primary={c.nombre} secondary={[c.materia, c.escuela].filter(Boolean).join(' · ') || undefined} />
+                </ListItemButton>
+              ))}
+            </List>
+          </Card>
+        </Grid>
+      </Grid>
+    </Box>
+  );
+}
