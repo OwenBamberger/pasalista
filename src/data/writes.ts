@@ -2,7 +2,7 @@
  * Escrituras a Firestore. Ninguna se espera con await en la UI: con la caché persistente
  * el cambio se ve al instante y, si no hay conexión, queda encolado hasta que vuelva.
  */
-import { deleteDoc, deleteField, doc, getDocs, setDoc, updateDoc, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { deleteDoc, deleteField, doc, getDocs, getDocsFromServer, setDoc, updateDoc, writeBatch, type DocumentReference } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { track } from '../lib/sync';
 import { dividirFranja, extraKey } from '../domain/schedule';
@@ -176,6 +176,7 @@ export function moveClase(
     ausencias: {},
     tomadaEn: new Date().toISOString(),
     movidaA: destino.fecha,
+    ...(clase.doc?.observaciones ? { observaciones: clase.doc.observaciones } : {}),
   };
   batch.set(doc(sessionsCol(uid, courseId), clase.key), movida);
   track(batch.commit());
@@ -245,4 +246,29 @@ export function duplicateCourse(
   for (const a of alumnos) batch.set(doc(studentsCol(uid, ref.id)), a);
   track(batch.commit());
   return ref.id;
+}
+
+// ---------- Cuenta ----------
+
+/**
+ * Borra todos los datos de la docente (cursos con sus alumnos, horarios, clases y clases extra; vacaciones; perfil).
+ * Necesita conexión: lee del servidor para no dejar nada que no esté en la caché. Se puede repetir sin problema.
+ */
+export async function deleteAccountData(uid: string): Promise<void> {
+  const refs: DocumentReference[] = [];
+  const cursos = await getDocsFromServer(coursesCol(uid));
+  for (const c of cursos.docs) {
+    for (const col of [studentsCol, slotsCol, sessionsCol, extrasCol]) {
+      const snap = await getDocsFromServer(col(uid, c.id));
+      refs.push(...snap.docs.map((d) => d.ref));
+    }
+    refs.push(c.ref);
+  }
+  refs.push(...(await getDocsFromServer(recesosCol(uid))).docs.map((d) => d.ref));
+  refs.push(userRef(uid));
+  for (let i = 0; i < refs.length; i += 450) {
+    const batch = writeBatch(db);
+    for (const r of refs.slice(i, i + 450)) batch.delete(r);
+    await batch.commit();
+  }
 }

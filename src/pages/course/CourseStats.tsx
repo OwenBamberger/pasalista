@@ -82,7 +82,7 @@ export default function CourseStats() {
 
   const marcas = useMemo(() => {
     const m: Record<ISODate, MarcaDia[]> = {};
-    for (const c of clases) (m[c.fecha] ??= []).push(marcaDeClase(c, hoy, course.color));
+    for (const c of clases) (m[c.fecha] ??= []).push({ ...marcaDeClase(c, hoy, course.color), nota: false }); // las observaciones no van en estadísticas
     return m;
   }, [clases, hoy, course.color]);
 

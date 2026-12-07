@@ -1,4 +1,4 @@
-import { addDaysISO, isoWeekday, maxDate, minDate } from './dates';
+import { addDaysISO, horaFin as finDe, isoWeekday, maxDate, minDate } from './dates';
 import type { Course, HoraLocal, ISODate, Slot } from './types';
 
 export interface Superposicion {
@@ -17,8 +17,7 @@ function minutos(h: HoraLocal): number {
 }
 
 export function horaFin(h: Horario): HoraLocal {
-  const m = minutos(h.horaInicio) + h.duracionMin;
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return finDe(h.horaInicio, h.duracionMin);
 }
 
 /** Los dos horarios se pisan (compartir sólo el borde, 17:00–18:00 y 18:00–19:00, no cuenta). */

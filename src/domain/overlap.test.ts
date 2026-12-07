@@ -55,3 +55,12 @@ describe('superposición de horarios', () => {
     expect(superposicionClase({ fecha: '2027-03-09', horaInicio: '08:00', duracionMin: 60 }, clases)).toEqual([]);
   });
 });
+
+describe('rangoHorario', () => {
+  it('muestra inicio y fin', async () => {
+    const { rangoHorario } = await import('./dates');
+    expect(rangoHorario('08:00', 60)).toBe('08:00 a 09:00');
+    expect(rangoHorario('17:30', 90)).toBe('17:30 a 19:00');
+    expect(rangoHorario('23:30', 60)).toBe('23:30 a 00:30');
+  });
+});

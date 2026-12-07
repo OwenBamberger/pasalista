@@ -128,7 +128,7 @@ export default function Students() {
       {loaded && students.length === 0 ? (
         <Card sx={{ p: 4, textAlign: 'center' }}>
           <Typography color="text.secondary">
-            Todavía no hay alumnos. Agregalos de a uno o pegá la lista completa (por ejemplo, copiada de Google Classroom).
+            Todavía no hay alumnos. Agregalos de a uno o pegá la lista completa (en Google Classroom, copiala desde la pestaña Personas).
           </Typography>
         </Card>
       ) : (

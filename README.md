@@ -9,14 +9,14 @@ vuelve la conexión.
 
 El diseño completo, las decisiones y la hoja de ruta están en [`docs/PLAN.md`](docs/PLAN.md).
 
-## Qué hace hoy (Fases 0 a 3)
+## Qué hace hoy
 
 - Cuenta con email y contraseña; la sesión queda iniciada en el dispositivo hasta cerrarla.
 - Cursos con color, horarios semanales con vigencia (cambiar el horario a partir de una fecha sin perder el
   historial), cálculo de clases previstas ("cada hora cuenta como una clase" o "cada día cuenta como una clase"),
   archivar y restaurar.
-- Alumnos: agregar de a uno o **pegar una lista** (por ejemplo, copiada de Google Classroom), orden alfabético o
-  manual (arrastrando), fecha de alta y de baja.
+- Alumnos: agregar de a uno o **pegar una lista** (en Google Classroom, copiada desde la pestaña **Personas**),
+  orden alfabético o manual (arrastrando), fecha de alta y de baja.
 - Asistencia diaria: todos presentes por defecto, tocar para marcar ausente; docente ausente con causa;
   clase suspendida por paro, feriado u otro motivo.
 - Calendario del curso coloreado por estado, para revisar o corregir días anteriores.
@@ -29,6 +29,9 @@ El diseño completo, las decisiones y la hoja de ruta están en [`docs/PLAN.md`]
 - Fechas en día/mes/año y horas en 24 h; aviso cuando un horario se superpone con otro curso; orden y tamaño de las tarjetas en Mis cursos.
 - Clases extra, clases movidas a otro día y duplicar un curso para el año siguiente.
 - Tamaño de letra, nombres como "Apellido, Nombre" o "Nombre Apellido", PDF configurable y aviso de feriados nacionales.
+- Observaciones por clase (no salen en estadísticas ni en el PDF), horarios con hora de fin ("08:00 a 09:00") y
+  calendario general por año, mes o semana.
+- Perfil: cambiar la contraseña y borrar la cuenta con todos sus datos.
 
 ## Desarrollo
 

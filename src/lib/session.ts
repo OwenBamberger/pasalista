@@ -5,14 +5,14 @@ export { esSesionInvalida } from './authErrors';
 
 const CLAVE_AVISO = 'pasalista:avisoIngreso';
 
-/** Mensaje para mostrar en la pantalla de ingreso (sesión vencida, cuenta borrada). */
-export function guardarAvisoIngreso(texto: string) {
+/** Guarda el aviso para la pantalla de ingreso. Con `soloAlRecargar`, no avisa a la pantalla ya abierta: lo lee la próxima carga. */
+export function guardarAvisoIngreso(texto: string, soloAlRecargar = false) {
   try {
     sessionStorage.setItem(CLAVE_AVISO, texto);
   } catch {
     // sin almacenamiento disponible
   }
-  window.dispatchEvent(new Event(CLAVE_AVISO));
+  if (!soloAlRecargar) window.dispatchEvent(new Event(CLAVE_AVISO));
 }
 
 /** Llama a `cb` con el aviso pendiente, ahora y cada vez que se guarde uno nuevo. Devuelve la función para dejar de escuchar. */
@@ -63,6 +63,11 @@ function escribirMarca(uid: string | null) {
 export function registrarCambioDeSesion(uid: string | null) {
   if (!uid && leerMarca()) guardarAvisoIngreso('Tu sesión venció. Volvé a ingresar.');
   escribirMarca(uid);
+}
+
+/** Olvida la marca de sesión (antes de borrar la cuenta, para que no avise "sesión vencida"). */
+export function olvidarSesion() {
+  escribirMarca(null);
 }
 
 /** Cerrar sesión a propósito (sin aviso de "sesión vencida"). */
