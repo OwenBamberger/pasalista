@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Box, Button, Card, CardContent, IconButton, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material';
 import Visibility from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOff from '@mui/icons-material/VisibilityOffOutlined';
@@ -12,6 +12,7 @@ import {
 import { FirebaseError } from 'firebase/app';
 import { auth } from '../lib/firebase';
 import { saveProfile } from '../data/writes';
+import { escucharAvisoIngreso } from '../lib/session';
 
 type Modo = 'login' | 'registro' | 'recuperar';
 
@@ -50,6 +51,8 @@ export default function AuthPage({ modo }: { modo: Modo }) {
   const [verPassword, setVerPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [avisoIngreso, setAvisoIngreso] = useState<string | null>(null);
+  useEffect(() => escucharAvisoIngreso(setAvisoIngreso), []);
   const [enviando, setEnviando] = useState(false);
 
   async function enviar(e: FormEvent) {
@@ -120,6 +123,7 @@ export default function AuthPage({ modo }: { modo: Modo }) {
                 }}
               />
             )}
+            {avisoIngreso && <Alert severity="info">{avisoIngreso}</Alert>}
             {error && <Alert severity="error">{error}</Alert>}
             {aviso && <Alert severity="success">{aviso}</Alert>}
             <Button type="submit" variant="contained" size="large" disabled={enviando}>

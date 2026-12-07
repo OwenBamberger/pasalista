@@ -48,6 +48,16 @@ npm run dev:emu
 
 La app queda en http://localhost:5173 y la consola de los emuladores en http://localhost:4000.
 
+Los datos de prueba (cuentas, cursos, asistencia) se guardan en la carpeta `.emulador/` al cerrar con **Ctrl+C**
+(una sola vez, y esperar a que termine) y se vuelven a cargar la próxima vez. Para empezar de cero:
+
+```bash
+npm run dev:emu:limpio
+```
+
+Si los emuladores arrancan vacíos pero el navegador recuerda una sesión anterior, la app la cierra sola y pide
+volver a ingresar.
+
 ### Publicarla para usarla de verdad
 
 La guía paso a paso (crear el proyecto de Firebase, configurar `.env.local` y publicar con `npm run deploy`)
