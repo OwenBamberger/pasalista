@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Box, Button, Card, CardContent, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
-import { signOut } from 'firebase/auth';
 import Page from '../components/Page';
 import CountingModeField from '../components/CountingModeField';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { auth } from '../lib/firebase';
+import { cerrarSesion } from '../lib/session';
 import { useSyncState } from '../lib/sync';
 import { useAuth, useData, useUid } from '../data/contexts';
 import { saveProfile } from '../data/writes';
@@ -93,7 +92,7 @@ export default function Profile() {
           variant="outlined"
           color="error"
           startIcon={<LogoutIcon />}
-          onClick={() => (pendientes > 0 ? setConfirmarSalida(true) : void signOut(auth))}
+          onClick={() => (pendientes > 0 ? setConfirmarSalida(true) : void cerrarSesion())}
         >
           Cerrar sesión en este dispositivo
         </Button>
@@ -104,7 +103,7 @@ export default function Profile() {
         confirmar="Cerrar sesión igual"
         peligro
         onClose={() => setConfirmarSalida(false)}
-        onConfirm={() => void signOut(auth)}
+        onConfirm={() => void cerrarSesion()}
       >
         Algunos cambios todavía no llegaron a la nube (por ejemplo, porque no hay conexión). Si cerrás sesión ahora se pueden perder.
         Esperá a que el indicador diga "Guardado".

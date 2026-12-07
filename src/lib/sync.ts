@@ -49,7 +49,10 @@ export function clearSyncError() {
 
 /** Al iniciar sesión: considera pendientes las escrituras encoladas de antes hasta que se confirmen. */
 export function trackStartupPendingWrites() {
-  track(waitForPendingWrites(db));
+  // Si cambia el usuario (por ejemplo, al cerrar una sesión vencida) la espera se cancela: no es un error.
+  track(waitForPendingWrites(db).catch((e: { code?: string }) => {
+    if (e?.code !== 'cancelled') throw e;
+  }));
 }
 
 export function useSyncState(): SyncState {

@@ -38,6 +38,9 @@ Arriba a la derecha hay un aviso:
 
 ⚠️ No cierres sesión ni borres la app mientras diga **"Sin conexión · cambios sin enviar"**.
 
+Si alguna vez aparece **"Tu sesión venció. Volvé a ingresar."**, entrá de nuevo con tu email y contraseña.
+Lo que hayas cargado en el celular se envía al entrar con la misma cuenta.
+
 ## 4. Crear un curso
 
 Menú **☰** → **Mis cursos** → **Nuevo curso**:

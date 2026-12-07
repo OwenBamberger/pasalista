@@ -29,6 +29,8 @@ dist-ssr
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
+# Datos de prueba de los emuladores (npm run dev:emu)
+.emulador/
 .env
 .env.*
 !.env.example

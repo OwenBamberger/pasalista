@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:emu": "firebase emulators:exec --project demo-pasalista --ui \"vite --mode emulators\"",
+    "dev:emu": "node scripts/dev-emu.mjs",
+    "dev:emu:limpio": "firebase emulators:exec --project demo-pasalista --ui \"vite --mode emulators\"",
     "emulators": "firebase emulators:start --project demo-pasalista",
     "build": "tsc -b && vite build",
     "build:emu": "tsc -b && vite build --mode emulators",

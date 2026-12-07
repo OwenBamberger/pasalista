@@ -19,6 +19,8 @@ Usamos tres:
   tarjeta. Si en algún momento la consola ofrece pasar al plan *Blaze*, no hace falta.
 - **Los emuladores** (`npm run dev:emu`) son una copia de Firebase que corre en tu compu, para probar.
   Lo que cargaste ahí **no** pasa al proyecto real. Por eso el proyecto se llama `demo-pasalista`: es de mentira.
+  Lo que cargues queda guardado en la carpeta `.emulador/` si cerrás con **Ctrl+C** y esperás a que termine;
+  `npm run dev:emu:limpio` arranca de cero.
 - **Privacidad:** cada docente sólo puede leer y escribir sus propios datos. Lo controlan las reglas de
   `firestore.rules`, que se publican junto con la app.
 

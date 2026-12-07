@@ -3,6 +3,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { onSnapshot, type QuerySnapshot } from 'firebase/firestore';
 import { auth } from '../lib/firebase';
 import { trackStartupPendingWrites } from '../lib/sync';
+import { cerrarSesionVencida, esSesionInvalida, registrarCambioDeSesion } from '../lib/session';
 import type { ClaseExtra, Course, Profile, Receso, SessionDoc, Slot } from '../domain/types';
 import { AuthContext, DataContext, type CourseSchedule, type DataState } from './contexts';
 import { coursesCol, extrasCol, recesosCol, sessionsCol, slotsCol, userRef } from './refs';
@@ -17,10 +18,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () =>
       onAuthStateChanged(auth, (user) => {
         if (user) trackStartupPendingWrites();
+        registrarCambioDeSesion(user?.uid ?? null);
         setState({ user, loading: false });
       }),
     [],
   );
+  // Si la sesión guardada ya no sirve (cuenta borrada, emulador reiniciado), se cierra en vez de quedarse
+  // trabada en "Sincronizando…". Sin conexión no se revisa: la app tiene que seguir andando.
+  const user = state.user;
+  useEffect(() => {
+    if (!user) return;
+    const revisar = () => {
+      if (!navigator.onLine) return;
+      user.getIdToken(true).catch((e: { code?: string }) => {
+        if (!esSesionInvalida(e?.code)) return;
+        void cerrarSesionVencida();
+      });
+    };
+    revisar();
+    window.addEventListener('online', revisar);
+    return () => window.removeEventListener('online', revisar);
+  }, [user]);
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
 }
 
