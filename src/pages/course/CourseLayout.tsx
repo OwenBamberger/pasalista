@@ -1,4 +1,5 @@
-import { Box, Button, CircularProgress, Tab, Tabs, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, Tab, Typography } from '@mui/material';
+import TabsDeslizables from '../../components/TabsDeslizables';
 import BarChartOutlined from '@mui/icons-material/BarChartOutlined';
 import { Link as RouterLink, Outlet, useLocation, useParams } from 'react-router';
 import { useCourse } from '../../data/contexts';
@@ -51,7 +52,11 @@ export default function CourseLayout() {
       <Box sx={{ bgcolor: course.color, color: 'white', px: { xs: 2, sm: 3 }, pt: 2, pb: 1.5 }}>
         <Box sx={{ maxWidth: 960, mx: 'auto', display: 'flex', alignItems: 'flex-end', gap: 1 }}>
           <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 700 }} noWrap>
+            <Typography
+              component="h1"
+              variant="h5"
+              sx={{ fontWeight: 700, lineHeight: 1.25, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}
+            >
               {course.nombre}
               {course.archivadoEn && ' (archivado)'}
             </Typography>
@@ -72,11 +77,11 @@ export default function CourseLayout() {
         </Box>
       </Box>
       <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-        <Tabs value={actual} variant="scrollable" scrollButtons="auto" sx={{ maxWidth: 960, mx: 'auto' }}>
+        <TabsDeslizables value={actual} sx={{ maxWidth: 960, mx: 'auto' }}>
           {TABS.map((t) => (
             <Tab key={t.path} value={t.path} label={t.label} component={RouterLink} to={t.path} />
           ))}
-        </Tabs>
+        </TabsDeslizables>
       </Box>
       <Outlet context={{ course, schedule } satisfies CourseOutletContext} />
     </Box>

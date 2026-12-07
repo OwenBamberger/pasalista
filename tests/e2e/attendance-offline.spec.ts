@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { llenarFecha, llenarHora } from './helpers';
 
 const EMU_AUTH = 'http://127.0.0.1:9099';
 const EMU_FIRESTORE = 'http://127.0.0.1:8080';
@@ -51,7 +52,7 @@ test('registro, curso, lista pegada y asistencia sin conexión que se sincroniza
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.getByLabel('Tu nombre').fill('Marta');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Contraseña').fill(password);
+  await page.getByLabel(/^Contraseña/).fill(password);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByText('¡Hola, Marta!')).toBeVisible();
 
@@ -60,11 +61,11 @@ test('registro, curso, lista pegada y asistencia sin conexión que se sincroniza
   await page.getByRole('link', { name: 'Crear mi primer curso' }).click();
   await page.getByLabel('Nombre del curso').fill('3° B');
   await page.getByLabel('Materia').fill('Inglés');
-  await page.getByLabel('Primer día de clases').fill(f.inicio);
-  await page.getByLabel('Último día de clases').fill(f.fin);
+  await llenarFecha(page, 'Primer día de clases', f.inicio);
+  await llenarFecha(page, 'Último día de clases', f.fin);
   await page.getByRole('combobox', { name: 'Día' }).click();
   await page.getByRole('option', { name: f.diaHoy, exact: true }).click();
-  await page.getByLabel('Hora', { exact: true }).fill('17:00');
+  await llenarHora(page, 'Hora', '17:00');
   await page.getByLabel('Duración (minutos)').fill('120');
   await expect(page.getByTestId('resumen-previstas')).toContainText('cuentan como');
   await page.getByRole('button', { name: 'Crear curso' }).click();
@@ -118,14 +119,14 @@ test('docente ausente y paro desde las clases olvidadas', async ({ page }) => {
   await page.goto('/registro');
   await page.getByLabel('Tu nombre').fill('Laura');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Contraseña').fill('secreta123');
+  await page.getByLabel(/^Contraseña/).fill('secreta123');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
 
   const f = await fechas(page);
   await page.getByRole('link', { name: 'Crear mi primer curso' }).click();
   await page.getByLabel('Nombre del curso').fill('5° A');
-  await page.getByLabel('Primer día de clases').fill(f.inicio);
-  await page.getByLabel('Último día de clases').fill(f.fin);
+  await llenarFecha(page, 'Primer día de clases', f.inicio);
+  await llenarFecha(page, 'Último día de clases', f.fin);
   await page.getByRole('combobox', { name: 'Día' }).click();
   await page.getByRole('option', { name: f.diaHoy, exact: true }).click();
   await page.getByRole('button', { name: 'Crear curso' }).click();

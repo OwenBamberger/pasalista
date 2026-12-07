@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { useData } from '../data/contexts';
+import { useClasesActivas } from '../data/useClases';
+import { superposicionClase, type Superposicion } from '../domain/overlap';
+import AvisoSuperposicion from './AvisoSuperposicion';
 import { formatDuracion, formatFecha } from '../domain/dates';
 import { enReceso } from '../domain/schedule';
 import { unidadesDeClase } from '../domain/units';
 import type { ClaseExtra, Course, ISODate } from '../domain/types';
+import CampoFecha from './CampoFecha';
+import CampoHora from './CampoHora';
 
 export type DatosClaseExtra = Pick<ClaseExtra, 'fecha' | 'horaInicio' | 'duracionMin'>;
 
@@ -19,6 +24,7 @@ export default function ClaseExtraDialog({
   inicial,
   confirmar,
   ocupadas = [],
+  excluir,
   onClose,
   onSave,
 }: {
@@ -29,11 +35,23 @@ export default function ClaseExtraDialog({
   confirmar: string;
   /** Fecha y hora de las clases que ya existen, para avisar si se superponen. */
   ocupadas?: { fecha: ISODate; horaInicio: string }[];
+  /** Clave de la clase que se está moviendo (no cuenta como superposición consigo misma). */
+  excluir?: string;
   onClose: () => void;
   onSave: (datos: DatosClaseExtra) => void;
 }) {
   const { recesos } = useData();
+  const { clases: todas } = useClasesActivas();
   const [d, setD] = useState(inicial);
+  const [superposiciones, setSuperposiciones] = useState<Superposicion[] | null>(null);
+  function guardar() {
+    const s = superposicionClase(
+      d,
+      todas.filter((c) => !(c.course.id === course.id && c.key === excluir)),
+    );
+    if (s.length) setSuperposiciones(s);
+    else onSave(d);
+  }
   const receso = d.fecha ? recesos.find((r) => enReceso(d.fecha, [r])) : undefined;
   const fueraDelCurso = !!d.fecha && (d.fecha < course.fechaInicio || d.fecha > course.fechaFin);
   const repetida = ocupadas.some((o) => o.fecha === d.fecha && o.horaInicio === d.horaInicio);
@@ -50,22 +68,13 @@ export default function ClaseExtraDialog({
           </Typography>
         )}
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField
+          <CampoFecha
             label="Fecha"
-            type="date"
             value={d.fecha}
-            onChange={(e) => setD({ ...d, fecha: e.target.value })}
-            slotProps={{ inputLabel: { shrink: true } }}
+            onChange={(v) => setD({ ...d, fecha: v })}
           />
-          <Stack direction="row" spacing={1.5}>
-            <TextField
-              label="Hora"
-              type="time"
-              value={d.horaInicio}
-              onChange={(e) => setD({ ...d, horaInicio: e.target.value })}
-              slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ flex: 1 }}
-            />
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 1.5 }}>
+            <CampoHora label="Hora" value={d.horaInicio} onChange={(h) => setD({ ...d, horaInicio: h })} sx={{ flex: 1 }} />
             <TextField
               label="Duración (min)"
               type="number"
@@ -91,10 +100,16 @@ export default function ClaseExtraDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancelar</Button>
-        <Button variant="contained" disabled={!valido} onClick={() => onSave(d)}>
+        <Button variant="contained" disabled={!valido} onClick={guardar}>
           {confirmar}
         </Button>
       </DialogActions>
+      <AvisoSuperposicion
+        superposiciones={superposiciones}
+        confirmar={`${confirmar} igual`}
+        onConfirm={() => onSave(d)}
+        onClose={() => setSuperposiciones(null)}
+      />
     </Dialog>
   );
 }

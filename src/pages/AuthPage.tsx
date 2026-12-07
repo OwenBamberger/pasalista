@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, IconButton, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material';
+import Visibility from '@mui/icons-material/VisibilityOutlined';
+import VisibilityOff from '@mui/icons-material/VisibilityOffOutlined';
 import { Link as RouterLink } from 'react-router';
 import {
   createUserWithEmailAndPassword,
@@ -45,6 +47,7 @@ export default function AuthPage({ modo }: { modo: Modo }) {
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [verPassword, setVerPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -93,12 +96,28 @@ export default function AuthPage({ modo }: { modo: Modo }) {
             {modo !== 'recuperar' && (
               <TextField
                 label="Contraseña"
-                type="password"
+                type={verPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 autoComplete={modo === 'login' ? 'current-password' : 'new-password'}
                 helperText={modo === 'registro' ? 'Al menos 6 caracteres' : undefined}
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                          onClick={() => setVerPassword(!verPassword)}
+                          onMouseDown={(e) => e.preventDefault()}
+                          edge="end"
+                        >
+                          {verPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
               />
             )}
             {error && <Alert severity="error">{error}</Alert>}

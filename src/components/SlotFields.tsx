@@ -4,6 +4,7 @@ import { unidadesDeClase } from '../domain/units';
 import type { ModoConteo } from '../domain/types';
 
 import type { CamposFranja } from './format';
+import CampoHora from './CampoHora';
 
 export default function SlotFields({
   value,
@@ -16,13 +17,13 @@ export default function SlotFields({
 }) {
   const u = unidadesDeClase(value.duracionMin || 0, modo);
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flexGrow: 1 }}>
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ flexGrow: 1, minWidth: 0 }}>
       <TextField
         select
         label="Día"
         value={value.diaSemana}
         onChange={(e) => onChange({ ...value, diaSemana: Number(e.target.value) })}
-        sx={{ minWidth: 140 }}
+        sx={{ minWidth: { sm: 140 } }}
       >
         {DIAS_SEMANA.map((d, i) => (
           <MenuItem key={d} value={i + 1} sx={{ textTransform: 'capitalize' }}>
@@ -30,14 +31,7 @@ export default function SlotFields({
           </MenuItem>
         ))}
       </TextField>
-      <TextField
-        label="Hora"
-        type="time"
-        value={value.horaInicio}
-        onChange={(e) => onChange({ ...value, horaInicio: e.target.value })}
-        slotProps={{ inputLabel: { shrink: true } }}
-        sx={{ minWidth: 120 }}
-      />
+      <CampoHora label="Hora" value={value.horaInicio} onChange={(h) => onChange({ ...value, horaInicio: h })} sx={{ minWidth: { sm: 120 } }} />
       <TextField
         label="Duración (minutos)"
         type="number"
@@ -45,7 +39,7 @@ export default function SlotFields({
         onChange={(e) => onChange({ ...value, duracionMin: parseInt(e.target.value, 10) })}
         slotProps={{ htmlInput: { min: 1, max: 600, step: 1, inputMode: 'numeric' } }}
         helperText={value.duracionMin > 0 ? `${formatDuracion(value.duracionMin)} · vale ${u} clase${u === 1 ? '' : 's'}` : ' '}
-        sx={{ minWidth: 170 }}
+        sx={{ minWidth: { sm: 170 } }}
       />
     </Stack>
   );

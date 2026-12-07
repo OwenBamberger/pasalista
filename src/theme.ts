@@ -15,5 +15,8 @@ export const theme = createTheme({
     MuiButton: { defaultProps: { disableElevation: true } },
     MuiCard: { defaultProps: { variant: 'outlined' } },
     MuiTextField: { defaultProps: { fullWidth: true } },
+    // Los ítems de menú con explicación se parten en varias líneas en vez de cortarse en pantallas angostas.
+    MuiMenuItem: { styleOverrides: { root: { whiteSpace: 'normal' } } },
+    MuiMenu: { styleOverrides: { paper: { maxWidth: 'calc(100vw - 32px)' } } },
   },
 });

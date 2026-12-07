@@ -262,6 +262,20 @@ Claves del diseño:
 - Duplicar curso para otro año (horarios vigentes, columnas de notas y, opcionalmente, alumnos).
 - Pendiente: feriados nacionales sugeridos.
 
+### ✅ Ajustes después de la prueba (fechas, vacaciones y pantallas chicas)
+- Fechas en día/mes/año y horas en 24 h en toda la app (`CampoFecha` y `CampoHora`, con `@mui/x-date-pickers`),
+  sin depender del idioma del navegador.
+- "Receso" pasa a llamarse **Vacaciones** en pantalla (el modelo sigue usando `recesos`).
+- Aviso de superposición de horarios con otros cursos (`domain/overlap.ts`) al crear un curso, agregar o mover una
+  clase y agregar o cambiar un horario: se puede guardar igual.
+- La materia del curso nuevo se completa con la del último creado. 20 colores en una fila deslizable.
+- Flechas semitransparentes en todo lo que se desliza (pestañas, colores y tablas anchas).
+- Arreglos a 320 px: los menús hacen salto de línea, el calendario se achica, y las filas de campos pasan a columna.
+- Menú lateral con "Mostrar más / Mostrar menos" después de 8 cursos.
+- Mis cursos: orden por nombre (natural: "3° B" antes que "10° A") o por horario, y tarjetas grandes o compactas
+  (`domain/courseOrder.ts`, preferencias por dispositivo en `lib/prefs.ts`).
+- Mayúscula inicial al pegar o agregar alumnos, y botón para ver la contraseña.
+
 ### Fase 4 — Extras
 - Importar CSV/Sheets; luego API de Google Classroom.
 - Observaciones y tema del día.

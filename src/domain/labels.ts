@@ -43,6 +43,16 @@ export const COLORES_CURSO = [
   '#d81b60',
   '#6d4c41',
   '#546e7a',
+  '#00838f',
+  '#558b2f',
+  '#9e9d24',
+  '#f57f17',
+  '#5c6bc0',
+  '#ad1457',
+  '#8d6e63',
+  '#4527a0',
+  '#ab47bc',
+  '#d84315',
 ];
 
 /** Colores de estado para calendarios y chips. */

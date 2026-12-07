@@ -16,7 +16,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableFooter,
   TableHead,
   TableRow,
@@ -28,6 +27,7 @@ import {
 import TableViewOutlined from '@mui/icons-material/TableViewOutlined';
 import { Link as RouterLink } from 'react-router';
 import Page from '../components/Page';
+import DeslizableHorizontal from '../components/DeslizableHorizontal';
 import CourseAvatar from '../components/CourseAvatar';
 import { useData } from '../data/contexts';
 import { useClasesActivas } from '../data/useClases';
@@ -141,7 +141,7 @@ export default function GlobalStats() {
           </Grid>
 
           <Card sx={{ mb: 2 }}>
-            <TableContainer>
+            <DeslizableHorizontal ocultarBarra={false}>
               <Table size="small" data-testid="tabla-cursos">
                 <TableHead>
                   <TableRow>
@@ -195,7 +195,7 @@ export default function GlobalStats() {
                   </TableFooter>
                 )}
               </Table>
-            </TableContainer>
+            </DeslizableHorizontal>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', p: 1.5 }}>
               Cada curso cuenta las clases según su configuración (por hora o por día). El % de clases dadas es sobre las previstas hasta
               hoy.

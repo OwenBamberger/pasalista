@@ -1,3 +1,4 @@
+import { compararNombres } from './courseOrder';
 import { clasesDelPeriodo, type Periodo } from './periods';
 import { estadisticasCurso, type EstadisticasCurso } from './stats';
 import type { CausaAusenciaDocente, Clase, Course, ISODate } from './types';
@@ -65,7 +66,7 @@ export function estadisticasGenerales(
     }
   }
 
-  filas.sort((a, b) => a.course.nombre.localeCompare(b.course.nombre, 'es'));
+  filas.sort((a, b) => compararNombres(a.course.nombre, b.course.nombre));
   const diasAusente = [...dias.values()].sort((a, b) => (a.fecha < b.fecha ? -1 : 1));
   return { filas, totales, diasAusente };
 }

@@ -23,7 +23,10 @@ import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutlined';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router';
-import { useData } from '../data/contexts';
+import { useCursosOrdenados } from '../data/useCursosOrdenados';
+import { usePref } from '../lib/prefs';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import ExpandLess from '@mui/icons-material/ExpandLess';
 import CourseAvatar from './CourseAvatar';
 import SyncIndicator from './SyncIndicator';
 
@@ -38,13 +41,20 @@ const ITEMS = [
   { to: '/perfil', label: 'Perfil', icon: <PersonOutline /> },
 ];
 
+const MAX_CURSOS_MENU = 8;
+
 export default function AppShell() {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
   const [abierto, setAbierto] = useState(false);
   const { pathname } = useLocation();
-  const { courses } = useData();
-  const activos = courses.filter((c) => !c.archivadoEn).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const activos = useCursosOrdenados();
+  const [todos, setTodos] = usePref<boolean>('menuTodosLosCursos', false, true);
+  // A partir de 8 cursos se ocultan los demás; el curso abierto se muestra siempre.
+  const visibles = todos || activos.length <= MAX_CURSOS_MENU
+    ? activos
+    : activos.filter((c, i) => i < MAX_CURSOS_MENU || pathname.startsWith(`/cursos/${c.id}`));
+  const ocultos = activos.length - visibles.length;
 
   const seleccionado = (to: string) => (to === '/' ? pathname === '/' : pathname === to);
   const cerrar = () => setAbierto(false);
@@ -61,7 +71,7 @@ export default function AppShell() {
         ))}
         {activos.length > 0 && (
           <List dense disablePadding subheader={<ListSubheader sx={{ lineHeight: '32px' }}>Cursos</ListSubheader>}>
-            {activos.map((c) => (
+            {visibles.map((c) => (
               <ListItemButton
                 key={c.id}
                 component={RouterLink}
@@ -76,6 +86,22 @@ export default function AppShell() {
                 <ListItemText primary={c.nombre} slotProps={{ primary: { noWrap: true } }} />
               </ListItemButton>
             ))}
+            {ocultos > 0 && (
+              <ListItemButton onClick={() => setTodos(true)} sx={{ pl: 3 }}>
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <ExpandMore />
+                </ListItemIcon>
+                <ListItemText primary={`Mostrar más (${ocultos})`} slotProps={{ primary: { color: 'primary' } }} />
+              </ListItemButton>
+            )}
+            {todos && activos.length > MAX_CURSOS_MENU && (
+              <ListItemButton onClick={() => setTodos(false)} sx={{ pl: 3 }}>
+                <ListItemIcon sx={{ minWidth: 40 }}>
+                  <ExpandLess />
+                </ListItemIcon>
+                <ListItemText primary="Mostrar menos" slotProps={{ primary: { color: 'primary' } }} />
+              </ListItemButton>
+            )}
           </List>
         )}
         <Divider sx={{ my: 1 }} />

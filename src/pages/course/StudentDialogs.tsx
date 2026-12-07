@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { parsearLista, type FormatoLista } from '../../domain/students';
 import type { Student } from '../../domain/types';
+import CampoFecha from '../../components/CampoFecha';
 
 export type DatosAlumno = Pick<Student, 'apellido' | 'nombre' | 'fechaAlta' | 'fechaBaja'>;
 
@@ -49,22 +50,18 @@ export function StudentDialog({
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField label="Apellido" value={d.apellido} onChange={(e) => setD({ ...d, apellido: e.target.value })} required autoFocus />
           <TextField label="Nombre" value={d.nombre} onChange={(e) => setD({ ...d, nombre: e.target.value })} />
-          <TextField
+          <CampoFecha
             label="Se incorporó el"
-            type="date"
             value={d.fechaAlta ?? ''}
-            onChange={(e) => setD({ ...d, fechaAlta: e.target.value || null })}
+            onChange={(v) => setD({ ...d, fechaAlta: v || null })}
             helperText="Dejalo vacío si está desde el principio del año."
-            slotProps={{ inputLabel: { shrink: true } }}
           />
-          <TextField
+          <CampoFecha
             label="Dejó el curso el"
-            type="date"
             value={d.fechaBaja ?? ''}
-            onChange={(e) => setD({ ...d, fechaBaja: e.target.value || null })}
+            onChange={(v) => setD({ ...d, fechaBaja: v || null })}
             helperText="Sólo si se fue del curso. Sus datos anteriores se conservan."
             error={!!d.fechaAlta && !!d.fechaBaja && d.fechaAlta > d.fechaBaja}
-            slotProps={{ inputLabel: { shrink: true } }}
           />
           {confirmarBorrado && (
             <Alert
@@ -157,13 +154,11 @@ export function PasteListDialog({
           <FormControlLabel value="nombreApellido" control={<Radio size="small" />} label="Nombre Apellido" />
           <FormControlLabel value="apellidoNombre" control={<Radio size="small" />} label="Apellido Nombre" />
         </RadioGroup>
-        <TextField
+        <CampoFecha
           label="Se incorporan el (opcional)"
-          type="date"
           value={fechaAlta}
-          onChange={(e) => setFechaAlta(e.target.value)}
+          onChange={(v) => setFechaAlta(v)}
           helperText="Dejalo vacío si están desde el principio del año."
-          slotProps={{ inputLabel: { shrink: true } }}
           sx={{ mt: 1 }}
         />
         {parseados.length > 0 && (

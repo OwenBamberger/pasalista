@@ -38,7 +38,7 @@ export default function MonthCalendar({
   compacto?: boolean;
   minMes?: Mes;
   maxMes?: Mes;
-  /** Días a sombrear (por ejemplo, el receso invernal). */
+  /** Días a sombrear (por ejemplo, las vacaciones). */
   sombreado?: (fecha: ISODate) => boolean;
   /** onDia también para días sin clases. */
   todosClickables?: boolean;
@@ -48,7 +48,8 @@ export default function MonthCalendar({
   const celdas: (ISODate | null)[] = Array(isoWeekday(primero) - 1).fill(null);
   for (let f = primero; f <= ultimo; f = addDaysISO(f, 1)) celdas.push(f);
 
-  const tam = compacto ? 32 : 44;
+  // En rem: crece con el tamaño de letra; en pantallas angostas las celdas se achican para que entren los 7 días.
+  const tam = compacto ? '2rem' : '2.75rem';
 
   return (
     <Box>
@@ -67,7 +68,7 @@ export default function MonthCalendar({
           </IconButton>
         )}
       </Stack>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', rowGap: 0.5, justifyItems: 'center' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', rowGap: 0.5, justifyItems: 'center' }}>
         {INICIALES.map((d, i) => (
           <Typography key={i} variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
             {d}
@@ -88,8 +89,9 @@ export default function MonthCalendar({
               aria-label={ms.length ? `${f}: ${ms.map((m) => m.titulo).join(', ')}` : undefined}
               data-fecha={f}
               sx={{
-                width: tam,
-                height: tam,
+                width: '100%',
+                maxWidth: tam,
+                aspectRatio: '1',
                 borderRadius: enSombra ? 1 : '50%',
                 flexDirection: 'column',
                 position: 'relative',
@@ -98,12 +100,12 @@ export default function MonthCalendar({
             >
               <Box
                 sx={{
-                  width: tam - 6,
-                  height: tam - 6,
+                  width: 'calc(100% - 6px)',
+                  height: 'calc(100% - 6px)',
                   borderRadius: '50%',
                   display: 'grid',
                   placeItems: 'center',
-                  fontSize: compacto ? 12 : 14,
+                  fontSize: compacto ? '0.75rem' : '0.875rem',
                   fontWeight: f === hoy ? 800 : 400,
                   bgcolor: principal?.relleno ? principal.color : 'transparent',
                   color: principal?.relleno ? 'white' : 'text.primary',

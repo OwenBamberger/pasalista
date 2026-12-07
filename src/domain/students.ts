@@ -39,6 +39,26 @@ export interface AlumnoParseado {
   duplicado: boolean;
 }
 
+const PARTICULAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'das', 'do', 'dos', 'di', 'van', 'von']);
+
+/**
+ * Pone en mayúscula la primera letra de cada palabra que esté en minúscula ("juan pablo" → "Juan Pablo"),
+ * sin tocar el resto de la palabra ("McDonald" queda igual). Las partículas internas siguen en minúscula
+ * ("maría de los ángeles" → "María de los Ángeles").
+ */
+export function capitalizarNombre(texto: string): string {
+  return texto
+    .split(' ')
+    .map((palabra, i) => {
+      if (i > 0 && PARTICULAS.has(palabra)) return palabra;
+      return palabra
+        .split('-')
+        .map((p) => (p ? p.charAt(0).toLocaleUpperCase('es') + p.slice(1) : p))
+        .join('-');
+    })
+    .join(' ');
+}
+
 const RUIDO = /^(alumnos?|estudiantes?|profesor(es|as)?|docentes?|\d+\s+(alumnos?|estudiantes?))$/i;
 
 /**
@@ -81,6 +101,8 @@ export function parsearLista(
       }
     }
 
+    apellido = capitalizarNombre(apellido);
+    nombre = capitalizarNombre(nombre);
     const clave = claveNombre({ apellido, nombre });
     resultado.push({ apellido, nombre, duplicado: vistos.has(clave) });
     vistos.add(clave);

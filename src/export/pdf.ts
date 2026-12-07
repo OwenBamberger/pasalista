@@ -178,7 +178,7 @@ function dibujarCalendario(pdf: Pdf, r: ReporteCurso, x0: number, y0: number, an
     [COLOR_ESTADO.pendiente, 'Sin registrar'],
     [COLOR_ESTADO.docenteAusente, 'Docente ausente'],
     [COLOR_ESTADO.suspendida, 'Paro / feriado'],
-    [COLOR_ESTADO.receso, 'Receso'],
+    [COLOR_ESTADO.receso, 'Vacaciones'],
   ];
   let lx = x0;
   pdf.setFontSize(8).setTextColor(60);

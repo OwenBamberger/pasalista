@@ -22,6 +22,7 @@ import MonthCalendar, { type MarcaDia } from '../components/MonthCalendar';
 import { mesDe } from '../components/marcas';
 import { plural } from '../components/format';
 import { useData } from '../data/contexts';
+import { useCursosOrdenados } from '../data/useCursosOrdenados';
 import { useClasesActivas, type ClaseDeCurso } from '../data/useClases';
 import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
 import { CAUSAS_AUSENCIA_DOCENTE, MOTIVOS_SUSPENSION } from '../domain/labels';
@@ -43,14 +44,14 @@ function EstadoChip({ c }: { c: ClaseDeCurso }) {
 }
 
 export default function Home() {
-  const { profile, courses, coursesLoaded, recesos } = useData();
+  const { profile, coursesLoaded, recesos } = useData();
   const { clases, loaded } = useClasesActivas();
   const hoy = todayISO();
   const [mes, setMes] = useState(mesDe(hoy));
   const [verTodas, setVerTodas] = useState(false);
 
   const { hoy: deHoy, olvidadas } = useMemo(() => clasesPendientes(clases, hoy), [clases, hoy]);
-  const activos = courses.filter((c) => !c.archivadoEn).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  const activos = useCursosOrdenados();
 
   const marcas = useMemo(() => {
     const m: Record<ISODate, MarcaDia[]> = {};

@@ -30,7 +30,9 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 import CountingModeField from '../../components/CountingModeField';
 import SlotFields from '../../components/SlotFields';
 import { describirFranja, franjaValida, type CamposFranja } from '../../components/format';
-import { useUid } from '../../data/contexts';
+import { useData, useUid } from '../../data/contexts';
+import AvisoSuperposicion from '../../components/AvisoSuperposicion';
+import { superposicionFranjas, type Superposicion } from '../../domain/overlap';
 import { useClasesDeCurso } from '../../data/useClases';
 import { useStudents } from '../../data/useStudents';
 import {
@@ -50,6 +52,7 @@ import { estadisticasCurso } from '../../domain/stats';
 import { finPrimerCuatrimestre } from '../../domain/periods';
 import type { Course, Slot } from '../../domain/types';
 import type { CourseOutletContext } from './CourseLayout';
+import CampoFecha from '../../components/CampoFecha';
 
 export default function CourseSettings() {
   const uid = useUid();
@@ -102,23 +105,19 @@ function DatosCurso({ course }: { course: Course }) {
             <TextField label="Escuela" value={d.escuela} onChange={(e) => setD({ ...d, escuela: e.target.value })} />
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-            <TextField label="Primer día de clases" type="date" value={d.fechaInicio} onChange={(e) => setD({ ...d, fechaInicio: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField
+            <CampoFecha label="Primer día de clases" value={d.fechaInicio} onChange={(v) => setD({ ...d, fechaInicio: v })} />
+            <CampoFecha
               label="Último día de clases"
-              type="date"
               value={d.fechaFin}
-              onChange={(e) => setD({ ...d, fechaFin: e.target.value })}
+              onChange={(v) => setD({ ...d, fechaFin: v })}
               error={!fechasOk}
-              slotProps={{ inputLabel: { shrink: true } }}
             />
           </Stack>
-          <TextField
+          <CampoFecha
             label="Fin del 1.er cuatrimestre"
-            type="date"
             value={d.finPrimerCuatrimestre}
-            onChange={(e) => setD({ ...d, finPrimerCuatrimestre: e.target.value })}
+            onChange={(v) => setD({ ...d, finPrimerCuatrimestre: v })}
             helperText="Separa las estadísticas del 1.er y del 2.º cuatrimestre."
-            slotProps={{ inputLabel: { shrink: true } }}
           />
           {cambiado && (
             <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
@@ -274,6 +273,7 @@ function Horarios() {
           titulo="Corregir horario"
           aviso="Corrige el horario en todo su período. Las clases ya registradas conservan la hora y duración con que se registraron."
           inicial={dialogo.slot}
+          vigencia={{ desde: dialogo.slot.vigenteDesde, hasta: dialogo.slot.vigenteHasta }}
           modo={course.modoConteo}
           onClose={() => setDialogo(null)}
           onSave={(f) => updateSlot(uid, course.id, { ...dialogo.slot, ...f })}
@@ -316,12 +316,15 @@ function FranjaDialog({
   desdeInicial = '',
   ayudaDesde,
   modo,
+  vigencia,
   onClose,
   onSave,
 }: {
   titulo: string;
   aviso?: string;
   inicial: CamposFranja;
+  /** Vigencia de la franja que se corrige (para avisar si se pisa con otro curso). */
+  vigencia?: { desde: string | null; hasta: string | null };
   conDesde?: boolean;
   desdeObligatorio?: boolean;
   desdeInicial?: string;
@@ -333,6 +336,25 @@ function FranjaDialog({
   const [f, setF] = useState<CamposFranja>({ diaSemana: inicial.diaSemana, horaInicio: inicial.horaInicio, duracionMin: inicial.duracionMin });
   const [desde, setDesde] = useState(desdeInicial);
   const valido = franjaValida(f) && (!desdeObligatorio || !!desde);
+  const { course } = useOutletContext<CourseOutletContext>();
+  const { courses, schedules } = useData();
+  const [superposiciones, setSuperposiciones] = useState<Superposicion[] | null>(null);
+  const guardarYCerrar = () => {
+    onSave(f, desde);
+    onClose();
+  };
+  function guardar() {
+    const otros = courses
+      .filter((c) => c.id !== course.id && !c.archivadoEn && schedules[c.id])
+      .map((c) => ({ course: c, slots: schedules[c.id].slots }));
+    const s = superposicionFranjas(
+      [{ ...f, vigenteDesde: desde || vigencia?.desde || null, vigenteHasta: vigencia?.hasta ?? null }],
+      { desde: course.fechaInicio, hasta: course.fechaFin },
+      otros,
+    );
+    if (s.length) setSuperposiciones(s);
+    else guardarYCerrar();
+  }
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>{titulo}</DialogTitle>
@@ -341,31 +363,28 @@ function FranjaDialog({
           {aviso && <Alert severity="info">{aviso}</Alert>}
           <SlotFields value={f} onChange={setF} modo={modo} />
           {conDesde && (
-            <TextField
+            <CampoFecha
               label="A partir del"
-              type="date"
               value={desde}
-              onChange={(e) => setDesde(e.target.value)}
+              onChange={(v) => setDesde(v)}
               required={desdeObligatorio}
               helperText={ayudaDesde}
-              slotProps={{ inputLabel: { shrink: true } }}
             />
           )}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancelar</Button>
-        <Button
-          variant="contained"
-          disabled={!valido}
-          onClick={() => {
-            onSave(f, desde);
-            onClose();
-          }}
-        >
+        <Button variant="contained" disabled={!valido} onClick={guardar}>
           Guardar
         </Button>
       </DialogActions>
+      <AvisoSuperposicion
+        superposiciones={superposiciones}
+        confirmar="Guardar igual"
+        onConfirm={guardarYCerrar}
+        onClose={() => setSuperposiciones(null)}
+      />
     </Dialog>
   );
 }
@@ -425,22 +444,18 @@ function DuplicarDialog({ course, onClose }: { course: Course; onClose: () => vo
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField label="Nombre del curso nuevo" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
-          <Stack direction="row" spacing={1.5}>
-            <TextField
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 2, sm: 1.5 }}>
+            <CampoFecha
               label="Inicio de clases"
-              type="date"
               value={fechaInicio}
-              onChange={(e) => setInicio(e.target.value)}
-              slotProps={{ inputLabel: { shrink: true } }}
+              onChange={(v) => setInicio(v)}
               sx={{ flex: 1 }}
             />
-            <TextField
+            <CampoFecha
               label="Fin de clases"
-              type="date"
               value={fechaFin}
-              onChange={(e) => setFin(e.target.value)}
+              onChange={(v) => setFin(v)}
               error={!!fechaFin && fechaFin < fechaInicio}
-              slotProps={{ inputLabel: { shrink: true } }}
               sx={{ flex: 1 }}
             />
           </Stack>

@@ -22,6 +22,7 @@ De ahí en adelante, abrila siempre desde ese ícono.
 
 1. Abajo, donde dice *¿No tenés cuenta?*, tocá **Creá una**. Completá tu nombre, tu email y una contraseña
    (al menos 6 caracteres) y tocá **Crear cuenta**.
+   Con el ojito 👁 al lado de la contraseña podés ver lo que escribiste.
 2. La sesión queda abierta: no hace falta volver a poner la contraseña cada vez.
 3. Si te la olvidás, en la pantalla de ingreso tocá **¿Olvidaste tu contraseña?** y te llega un mail
    (si no aparece, mirá en Spam).
@@ -41,17 +42,30 @@ Arriba a la derecha hay un aviso:
 
 Menú **☰** → **Mis cursos** → **Nuevo curso**:
 
-1. **Nombre del curso** (por ejemplo, *3° B*), materia y escuela.
-2. **Primer día** y **último día de clases**.
-3. **Horarios:** el día, la hora y cuántos minutos dura cada clase. Si tiene clase dos días, agregá otro horario.
-4. **Cómo se cuentan las clases:**
+1. **Nombre del curso** (por ejemplo, *3° B*), materia y escuela. La materia ya viene completada con la del
+   último curso que creaste.
+2. **Primer día** y **último día de clases**. Las fechas van como día/mes/año: podés escribirlas
+   (por ejemplo, *01032027*) o tocar el calendarito 📅 para elegirlas.
+3. **Color:** deslizá la fila de colores hacia los costados (o tocá las flechitas) para ver los 20.
+4. **Horarios:** el día, la hora (en formato de 24 horas, por ejemplo *17:00*) y cuántos minutos dura cada clase.
+   Si tiene clase dos días, agregá otro horario.
+5. **Cómo se cuentan las clases:**
    - *Cada hora cuenta como una clase*: una clase de 2 horas vale 2.
    - *Cada día cuenta como una clase*: vale 1, dure lo que dure.
-5. Abajo se ve cuántas clases tendrá el año. Tocá **Crear curso**.
+6. Abajo se ve cuántas clases tendrá el año. Tocá **Crear curso**.
+
+Si el horario se pisa con el de otro curso, la app te avisa (*"Se superpone con 3° B…"*) y te pregunta si querés
+guardarlo igual. Lo mismo pasa al agregar una clase extra, mover una clase o cambiar un horario.
+
+**Mis cursos:** arriba podés ordenar los cursos por **Nombre** (3° B va antes que 10° A) o por **Horario**
+(el que tiene clase más temprano en la semana primero), y elegir tarjetas grandes o compactas (en el celular,
+las compactas van de a dos por fila). La app recuerda lo que elegiste. Si tenés más de 8 cursos, el menú **☰**
+muestra los primeros 8 y un botón **Mostrar más**.
 
 **Alumnos:** dentro del curso, en la pestaña **Alumnos**:
 - **Pegar lista**: copiá los nombres desde Google Classroom (o de donde sea), uno por renglón, y pegalos.
-  Antes de agregarlos te muestra cómo quedan.
+  Antes de agregarlos te muestra cómo quedan. Si los nombres vienen en minúscula, se ponen solos con mayúscula
+  inicial (*pérez, juan* → *Pérez, Juan*).
 - **Agregar alumno**: de a uno.
 - Si un alumno se va o llega a mitad de año, tocalo y completá **Dejó el curso el** o **Se incorporó el**.
   Así no le cuentan faltas de cuando no estaba.
@@ -80,9 +94,9 @@ Ahí podés cambiar la asistencia o tocar **Deshacer registro**.
 - **Una clase que se pasó a otro día:** en la asistencia de esa clase, tocá **⋯** (al lado de la fecha) →
   **Mover a otro día**. La original deja de contar y se cuenta la nueva. Se puede deshacer desde el mismo menú.
 
-## 7. Receso invernal
+## 7. Vacaciones de invierno
 
-Menú **☰** → **Calendario** → **Marcar receso** → elegí desde y hasta → **Guardar**.
+Menú **☰** → **Calendario** → **Marcar vacaciones** → elegí desde y hasta → **Guardar**.
 Vale para todos los cursos a la vez: esos días no cuentan ni como clases previstas ni como dadas.
 
 ## 8. Notas
