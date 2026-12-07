@@ -453,7 +453,7 @@ function EditorAsistencia({ clase, onGuardado }: { clase: Clase; onGuardado: (me
 
       {estado === 'dada' && (
         <Card>
-          <Stack direction="row" sx={{ px: 2, py: 1.5, alignItems: 'center', borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" sx={{ px: 2, py: 1.5, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, borderBottom: 1, borderColor: 'divider' }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, flexGrow: 1 }}>
               Alumnos
             </Typography>
@@ -489,7 +489,7 @@ function EditorAsistencia({ clase, onGuardado }: { clase: Clase; onGuardado: (me
                   <Typography variant="body2" color="text.secondary" sx={{ width: 28, flexShrink: 0 }}>
                     {i + 1}
                   </Typography>
-                  <ListItemText primary={nombreCompleto(s)} />
+                  <ListItemText primary={nombreCompleto(s, course.formatoNombre)} />
                   {ausente ? (
                     <Chip icon={<CancelIcon />} label="Ausente" color="error" size="small" />
                   ) : (

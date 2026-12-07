@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
+  Alert,
+  AlertTitle,
   Box,
   Button,
   Card,
@@ -21,7 +23,10 @@ import CourseAvatar from '../components/CourseAvatar';
 import MonthCalendar, { type MarcaDia } from '../components/MonthCalendar';
 import { mesDe } from '../components/marcas';
 import { plural } from '../components/format';
-import { useData } from '../data/contexts';
+import { useData, useUid } from '../data/contexts';
+import { suspenderClases } from '../data/writes';
+import { feriadoDe } from '../domain/feriados';
+import { usePref } from '../lib/prefs';
 import { useCursosOrdenados } from '../data/useCursosOrdenados';
 import { useClasesActivas, type ClaseDeCurso } from '../data/useClases';
 import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
@@ -62,7 +67,11 @@ export default function Home() {
     return m;
   }, [clases, mes]);
 
-  const pendientesHoy = deHoy.filter((c) => !c.doc).length;
+  const sinRegistrarHoy = deHoy.filter((c) => !c.doc);
+  const pendientesHoy = sinRegistrarHoy.length;
+  const uid = useUid();
+  const feriado = feriadoDe(hoy);
+  const [feriadoOmitido, setFeriadoOmitido] = usePref<boolean>(`feriado-omitido:${hoy}`, false);
   const visibles = verTodas ? olvidadas : olvidadas.slice(0, 8);
 
   if (coursesLoaded && activos.length === 0) {
@@ -92,6 +101,36 @@ export default function Home() {
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 8 }}>
+          {loaded && feriado && pendientesHoy > 0 && !feriadoOmitido && (
+            <Alert
+              severity="info"
+              sx={{ mb: 2, '& .MuiAlert-message': { flexGrow: 1 } }}
+              data-testid="aviso-feriado"
+            >
+              <AlertTitle>
+                Hoy es feriado: <i>{feriado.nombre}</i>.
+              </AlertTitle>
+              ¿Suspender todas las clases de hoy?
+              <Stack direction="row" sx={{ gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={() =>
+                    suspenderClases(
+                      uid,
+                      sinRegistrarHoy.map((c) => ({ courseId: c.course.id, clase: c })),
+                      'feriado',
+                    )
+                  }
+                >
+                  Suspender
+                </Button>
+                <Button size="small" onClick={() => setFeriadoOmitido(true)}>
+                  Omitir
+                </Button>
+              </Stack>
+            </Alert>
+          )}
           <Typography component="h2" variant="h6" sx={{ mb: 1 }}>
             Hoy {loaded && deHoy.length > 0 && <Typography component="span" color="text.secondary">· {pendientesHoy === 0 ? 'todo al día' : `${plural(pendientesHoy, 'pendiente')}`}</Typography>}
           </Typography>

@@ -67,12 +67,22 @@ export default function CourseLayout() {
           <Button
             component={RouterLink}
             to="estadisticas"
-            startIcon={<BarChartOutlined />}
-            sx={{ color: 'white', borderColor: 'rgba(255,255,255,.7)', flexShrink: 0 }}
+            aria-label="Estadísticas"
+            sx={{
+              color: 'white',
+              borderColor: 'rgba(255,255,255,.7)',
+              flexShrink: 0,
+              minWidth: 0,
+              // En el celular sólo el ícono, para dejarle lugar al nombre del curso.
+              '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } },
+            }}
             variant="outlined"
             size="small"
+            startIcon={<BarChartOutlined />}
           >
-            Estadísticas
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+              Estadísticas
+            </Box>
           </Button>
         </Box>
       </Box>

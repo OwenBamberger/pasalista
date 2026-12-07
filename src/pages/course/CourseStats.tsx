@@ -27,6 +27,7 @@ import {
 } from '@mui/material';
 import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import TableViewOutlined from '@mui/icons-material/TableViewOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import { useNavigate, useOutletContext } from 'react-router';
 import YearCalendar from '../../components/YearCalendar';
 import TabsDeslizables from '../../components/TabsDeslizables';
@@ -34,12 +35,16 @@ import DeslizableHorizontal from '../../components/DeslizableHorizontal';
 import { marcaDeClase, mesDe } from '../../components/marcas';
 import type { MarcaDia } from '../../components/MonthCalendar';
 import { plural } from '../../components/format';
-import { useData } from '../../data/contexts';
+import { useData, useUid } from '../../data/contexts';
+import { updateCourse } from '../../data/writes';
+import { cantidadDeCambios, normalizarOpcionesPdf, type OpcionesPdf } from '../../domain/pdfOptions';
+import OpcionesPdfDialog from './OpcionesPdfDialog';
+import Leyenda from '../../components/Leyenda';
 import { useClasesDeCurso } from '../../data/useClases';
 import { useStudents } from '../../data/useStudents';
 import { formatFecha, todayISO } from '../../domain/dates';
 import { columnasDelCurso, formatNota, hayPromedio } from '../../domain/grades';
-import { CAUSAS_AUSENCIA_DOCENTE, COLOR_ESTADO, MOTIVOS_SUSPENSION } from '../../domain/labels';
+import { CAUSAS_AUSENCIA_DOCENTE, MOTIVOS_SUSPENSION } from '../../domain/labels';
 import { NOMBRES_PERIODO, clasesDelPeriodo, rangoPeriodo, type Periodo } from '../../domain/periods';
 import { formatPorcentaje, planillaAlumnos, type FilaAlumno } from '../../domain/report';
 import { enReceso } from '../../domain/schedule';
@@ -61,6 +66,10 @@ export default function CourseStats() {
   const [vista, setVista] = useState<'curso' | 'alumnos'>('curso');
   const [detalle, setDetalle] = useState<FilaAlumno | null>(null);
   const [generando, setGenerando] = useState(false);
+  const [modificarPdf, setModificarPdf] = useState(false);
+  const uid = useUid();
+  const opcionesPdf = normalizarOpcionesPdf(course.opcionesPdf);
+  const cambiosPdf = cantidadDeCambios(opcionesPdf);
 
   const rango = useMemo(() => rangoPeriodo(course, periodo), [course, periodo]);
   const clases = useMemo(() => clasesDelPeriodo(todas, course, periodo), [todas, course, periodo]);
@@ -89,11 +98,11 @@ export default function CourseStats() {
     enReceso: (f) => enReceso(f, recesos),
   });
 
-  async function pdf() {
+  async function pdf(opciones: OpcionesPdf = opcionesPdf) {
     setGenerando(true);
     try {
       const { descargarPdf } = await import('../../export/pdf');
-      await descargarPdf(reporte());
+      await descargarPdf(reporte(), opciones);
     } finally {
       setGenerando(false);
     }
@@ -117,9 +126,12 @@ export default function CourseStats() {
           <ToggleButton value={1}>1.er cuatr.</ToggleButton>
           <ToggleButton value={2}>2.º cuatr.</ToggleButton>
         </ToggleButtonGroup>
-        <Stack direction="row" spacing={1}>
-          <Button variant="contained" startIcon={<PictureAsPdfOutlined />} onClick={pdf} disabled={generando}>
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+          <Button variant="contained" startIcon={<PictureAsPdfOutlined />} onClick={() => pdf()} disabled={generando}>
             {generando ? 'Generando…' : 'Descargar PDF'}
+          </Button>
+          <Button variant="outlined" startIcon={<TuneOutlined />} onClick={() => setModificarPdf(true)}>
+            Modificar PDF{cambiosPdf > 0 && ` (${cambiosPdf})`}
           </Button>
           <Button variant="outlined" startIcon={<TableViewOutlined />} onClick={() => descargarCsv(reporte())}>
             Planilla
@@ -215,7 +227,7 @@ export default function CourseStats() {
                   if (c) navigate(`../asistencia?clase=${encodeURIComponent(c.key)}`);
                 }}
               />
-              <Leyenda />
+              <Leyenda color={course.color} />
             </CardContent>
           </Card>
         </>
@@ -246,11 +258,11 @@ export default function CourseStats() {
               <TableBody>
                 {filas.map((f) => (
                   <TableRow key={f.student.id} hover>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{nombreCompleto(f.student)}</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{nombreCompleto(f.student, course.formatoNombre)}</TableCell>
                     <TableCell align="center">{f.asistencias}</TableCell>
                     <TableCell align="center">
                       {f.inasistencias > 0 ? (
-                        <Link component="button" onClick={() => setDetalle(f)} aria-label={`Ver fechas de inasistencia de ${nombreCompleto(f.student)}`}>
+                        <Link component="button" onClick={() => setDetalle(f)} aria-label={`Ver fechas de inasistencia de ${nombreCompleto(f.student, course.formatoNombre)}`}>
                           {f.inasistencias}
                         </Link>
                       ) : (
@@ -283,7 +295,7 @@ export default function CourseStats() {
       )}
 
       <Dialog open={!!detalle} onClose={() => setDetalle(null)} fullWidth maxWidth="xs">
-        <DialogTitle>Inasistencias de {detalle && nombreCompleto(detalle.student)}</DialogTitle>
+        <DialogTitle>Inasistencias de {detalle && nombreCompleto(detalle.student, course.formatoNombre)}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" gutterBottom>
             {detalle && `${plural(detalle.inasistencias, 'inasistencia')} sobre ${plural(detalle.clasesDadas, 'clase dada', 'clases dadas')}`}
@@ -294,6 +306,22 @@ export default function CourseStats() {
           <Button onClick={() => setDetalle(null)}>Cerrar</Button>
         </DialogActions>
       </Dialog>
+      {modificarPdf && (
+        <OpcionesPdfDialog
+          inicial={opcionesPdf}
+          columnas={columnas}
+          onClose={() => setModificarPdf(false)}
+          onGuardar={(o) => {
+            updateCourse(uid, course.id, { opcionesPdf: o });
+            setModificarPdf(false);
+          }}
+          onDescargar={(o) => {
+            updateCourse(uid, course.id, { opcionesPdf: o });
+            setModificarPdf(false);
+            void pdf(o);
+          }}
+        />
+      )}
     </Box>
   );
 }
@@ -317,30 +345,5 @@ function ListaFechas({ items, vacio }: { items: { fecha: ISODate; texto: string;
         </ListItem>
       ))}
     </List>
-  );
-}
-
-export function Leyenda({ conReceso = true }: { conReceso?: boolean }) {
-  const items = [
-    { color: COLOR_ESTADO.dada, label: 'Dada' },
-    { color: COLOR_ESTADO.pendiente, label: 'Sin registrar' },
-    { color: COLOR_ESTADO.docenteAusente, label: 'Docente ausente' },
-    { color: COLOR_ESTADO.suspendida, label: 'Paro / feriado' },
-  ];
-  return (
-    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, mt: 2, justifyContent: 'center' }}>
-      {items.map((l) => (
-        <Stack key={l.label} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: l.color }} />
-          <Typography variant="caption">{l.label}</Typography>
-        </Stack>
-      ))}
-      {conReceso && (
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: 'rgba(144,164,174,0.5)' }} />
-          <Typography variant="caption">Vacaciones</Typography>
-        </Stack>
-      )}
-    </Stack>
   );
 }

@@ -28,6 +28,7 @@ El diseño completo, las decisiones y la hoja de ruta están en [`docs/PLAN.md`]
 - Calendario general con todos los cursos y las vacaciones de invierno, que restan clases en todos los cursos por igual.
 - Fechas en día/mes/año y horas en 24 h; aviso cuando un horario se superpone con otro curso; orden y tamaño de las tarjetas en Mis cursos.
 - Clases extra, clases movidas a otro día y duplicar un curso para el año siguiente.
+- Tamaño de letra, nombres como "Apellido, Nombre" o "Nombre Apellido", PDF configurable y aviso de feriados nacionales.
 
 ## Desarrollo
 

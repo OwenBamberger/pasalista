@@ -26,7 +26,7 @@ import { useStudents } from '../../data/useStudents';
 import { addStudents, deleteStudent, saveStudentOrder, updateCourse, updateStudent } from '../../data/writes';
 import { formatFecha } from '../../domain/dates';
 import { capitalizarNombre, nombreCompleto, ordenarAlumnos } from '../../domain/students';
-import type { OrdenAlumnos, Student } from '../../domain/types';
+import type { FormatoNombre, OrdenAlumnos, Student } from '../../domain/types';
 import type { CourseOutletContext } from './CourseLayout';
 import { PasteListDialog, StudentDialog, type DatosAlumno } from './StudentDialogs';
 
@@ -89,19 +89,38 @@ export default function Students() {
         </Button>
       </Stack>
 
-      {students.length > 1 && (
-        <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
-          <Typography variant="body2" color="text.secondary">
-            Orden:
-          </Typography>
-          <ToggleButtonGroup size="small" exclusive value={course.ordenAlumnos} onChange={(_, v: OrdenAlumnos | null) => v && cambiarOrden(v)}>
-            <ToggleButton value="alfabetico">Alfabético</ToggleButton>
-            <ToggleButton value="manual">Manual</ToggleButton>
-          </ToggleButtonGroup>
-          {manual && (
-            <Typography variant="caption" color="text.secondary">
-              Arrastrá desde el ícono ⋮⋮ para reordenar.
+      {students.length > 0 && (
+        <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ columnGap: 3, rowGap: 1, mb: 1.5, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap' }}>
+          <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+            <Typography variant="body2" color="text.secondary">
+              Mostrar como:
             </Typography>
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={course.formatoNombre ?? 'apellidoNombre'}
+              onChange={(_, v: FormatoNombre | null) => v && updateCourse(uid, course.id, { formatoNombre: v })}
+              aria-label="Mostrar como"
+            >
+              <ToggleButton value="apellidoNombre">Apellido, Nombre</ToggleButton>
+              <ToggleButton value="nombreApellido">Nombre Apellido</ToggleButton>
+            </ToggleButtonGroup>
+          </Stack>
+          {students.length > 1 && (
+            <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Typography variant="body2" color="text.secondary">
+                Orden:
+              </Typography>
+              <ToggleButtonGroup size="small" exclusive value={course.ordenAlumnos} onChange={(_, v: OrdenAlumnos | null) => v && cambiarOrden(v)}>
+                <ToggleButton value="alfabetico">Alfabético</ToggleButton>
+                <ToggleButton value="manual">Manual</ToggleButton>
+              </ToggleButtonGroup>
+              {manual && (
+                <Typography variant="caption" color="text.secondary">
+                  Arrastrá desde el ícono ⋮⋮ para reordenar.
+                </Typography>
+              )}
+            </Stack>
           )}
         </Stack>
       )}
@@ -118,7 +137,7 @@ export default function Students() {
             <SortableContext items={students.map((s) => s.id)} strategy={verticalListSortingStrategy}>
               <List disablePadding data-testid="lista-alumnos">
                 {students.map((s, i) => (
-                  <FilaAlumno key={s.id} alumno={s} numero={i + 1} arrastrable={manual} onEditar={() => setDialogo({ tipo: 'editar', alumno: s })} />
+                  <FilaAlumno key={s.id} alumno={s} numero={i + 1} arrastrable={manual} formato={course.formatoNombre} onEditar={() => setDialogo({ tipo: 'editar', alumno: s })} />
                 ))}
               </List>
             </SortableContext>
@@ -147,7 +166,19 @@ export default function Students() {
   );
 }
 
-function FilaAlumno({ alumno, numero, arrastrable, onEditar }: { alumno: Student; numero: number; arrastrable: boolean; onEditar: () => void }) {
+function FilaAlumno({
+  alumno,
+  numero,
+  arrastrable,
+  formato,
+  onEditar,
+}: {
+  alumno: Student;
+  numero: number;
+  arrastrable: boolean;
+  formato?: FormatoNombre;
+  onEditar: () => void;
+}) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: alumno.id,
     disabled: !arrastrable,
@@ -159,7 +190,7 @@ function FilaAlumno({ alumno, numero, arrastrable, onEditar }: { alumno: Student
       style={{ transform: CSS.Transform.toString(transform), transition }}
       sx={{ bgcolor: isDragging ? 'action.selected' : 'background.paper', position: 'relative', zIndex: isDragging ? 1 : 0 }}
       secondaryAction={
-        <IconButton edge="end" aria-label={`Editar ${nombreCompleto(alumno)}`} onClick={onEditar}>
+        <IconButton edge="end" aria-label={`Editar ${nombreCompleto(alumno, formato)}`} onClick={onEditar}>
           <EditOutlined />
         </IconButton>
       }
@@ -168,7 +199,7 @@ function FilaAlumno({ alumno, numero, arrastrable, onEditar }: { alumno: Student
         <IconButton
           ref={setActivatorNodeRef}
           size="small"
-          aria-label={`Mover ${nombreCompleto(alumno)}`}
+          aria-label={`Mover ${nombreCompleto(alumno, formato)}`}
           sx={{ mr: 1, cursor: 'grab', touchAction: 'none' }}
           {...attributes}
           {...listeners}
@@ -179,7 +210,7 @@ function FilaAlumno({ alumno, numero, arrastrable, onEditar }: { alumno: Student
       <Typography variant="body2" color="text.secondary" sx={{ width: 28, flexShrink: 0 }}>
         {numero}
       </Typography>
-      <ListItemText primary={nombreCompleto(alumno)} />
+      <ListItemText primary={nombreCompleto(alumno, formato)} />
       <Stack direction="row" spacing={0.5} sx={{ mr: 1 }}>
         {alumno.fechaAlta && <Chip size="small" variant="outlined" label={`Desde ${formatFecha(alumno.fechaAlta, 'dd/MM')}`} />}
         {alumno.fechaBaja && <Chip size="small" color="default" label={`Baja ${formatFecha(alumno.fechaBaja, 'dd/MM')}`} />}

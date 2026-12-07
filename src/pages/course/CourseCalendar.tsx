@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Box, Button, Card, CardContent, Grid, Stack, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Grid, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useNavigate, useOutletContext } from 'react-router';
 import MonthCalendar, { type MarcaDia } from '../../components/MonthCalendar';
@@ -10,17 +10,11 @@ import { useClasesDeCurso } from '../../data/useClases';
 import { addExtra } from '../../data/writes';
 import { enReceso } from '../../domain/schedule';
 import { maxDate, minDate, todayISO } from '../../domain/dates';
-import { COLOR_ESTADO } from '../../domain/labels';
 import { estadisticasCurso } from '../../domain/stats';
 import type { ISODate } from '../../domain/types';
 import type { CourseOutletContext } from './CourseLayout';
+import Leyenda from '../../components/Leyenda';
 
-const LEYENDA = [
-  { color: COLOR_ESTADO.dada, label: 'Dada' },
-  { color: COLOR_ESTADO.pendiente, label: 'Sin registrar' },
-  { color: COLOR_ESTADO.docenteAusente, label: 'Docente ausente' },
-  { color: COLOR_ESTADO.suspendida, label: 'Paro / feriado' },
-];
 
 export default function CourseCalendar() {
   const { course, schedule } = useOutletContext<CourseOutletContext>();
@@ -86,18 +80,7 @@ export default function CourseCalendar() {
             todosClickables
             sombreado={(f) => enReceso(f, recesos)}
           />
-          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 2, mt: 2, justifyContent: 'center' }}>
-            {LEYENDA.map((l) => (
-              <Stack key={l.label} direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: l.color }} />
-                <Typography variant="caption">{l.label}</Typography>
-              </Stack>
-            ))}
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', border: '2px solid', borderColor: course.color }} />
-              <Typography variant="caption">Próxima</Typography>
-            </Stack>
-          </Stack>
+          <Leyenda color={course.color} />
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2, textAlign: 'center' }}>
             Tocá un día para ver o corregir su asistencia, o un día sin clase para agregar una clase extra.
           </Typography>

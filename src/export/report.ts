@@ -1,8 +1,9 @@
-import { formatFecha, todayISO } from '../domain/dates';
+import { capitalizar, formatFecha, todayISO } from '../domain/dates';
 import { formatNota, hayPromedio, type ColumnaNota } from '../domain/grades';
 import { CAUSAS_AUSENCIA_DOCENTE, MOTIVOS_SUSPENSION } from '../domain/labels';
 import { formatPorcentaje, type FilaAlumno } from '../domain/report';
 import { nombreCompleto } from '../domain/students';
+import type { ColumnaAlumnosPdf, FilaResumen } from '../domain/pdfOptions';
 import type { EstadisticasCurso } from '../domain/stats';
 import type { Clase, Course, ISODate } from '../domain/types';
 
@@ -29,40 +30,53 @@ export function nombreArchivo(r: ReporteCurso, extension: string): string {
   return `Estadisticas_${base}.${extension}`;
 }
 
-export function resumenFilas(r: ReporteCurso): [string, string][] {
+/** Filas del resumen, con su clave para poder quitarlas del PDF. */
+export function resumenConClaves(r: ReporteCurso): { clave: FilaResumen; fila: [string, string] }[] {
   const s = r.stats;
   return [
-    ['Clases previstas', String(s.previstas)],
-    ['Clases previstas hasta hoy', String(s.previstasHastaHoy)],
-    ['Clases dadas (reales)', String(s.reales)],
-    ['Inasistencias del docente', String(s.docenteAusente.total)],
-    ['Clases suspendidas (paro, feriado u otro)', String(s.suspendidas.total)],
-    ['Clases sin registrar', String(s.sinRegistrar)],
+    { clave: 'previstas', fila: ['Clases previstas', String(s.previstas)] },
+    { clave: 'previstasHastaHoy', fila: [`Clases previstas hasta hoy (${formatFecha(todayISO())})`, String(s.previstasHastaHoy)] },
+    { clave: 'reales', fila: ['Clases dadas (reales)', String(s.reales)] },
+    { clave: 'docente', fila: ['Inasistencias del docente', String(s.docenteAusente.total)] },
+    { clave: 'suspendidas', fila: ['Clases suspendidas (paro, feriado u otro)', String(s.suspendidas.total)] },
+    { clave: 'sinRegistrar', fila: ['Clases sin registrar', String(s.sinRegistrar)] },
+  ];
+}
+
+export function resumenFilas(r: ReporteCurso): [string, string][] {
+  return resumenConClaves(r).map((x) => x.fila);
+}
+
+/** Columnas de la tabla de alumnos. Las que tienen clave se pueden quitar del PDF. */
+export function columnasAlumnos(r: ReporteCurso): { clave: ColumnaAlumnosPdf | null; titulo: string; valor: (f: FilaAlumno, i: number) => string }[] {
+  return [
+    { clave: null, titulo: 'N°', valor: (_f, i) => String(i + 1) },
+    {
+      clave: null,
+      titulo: 'Alumno',
+      valor: (f) => nombreCompleto(f.student, r.course.formatoNombre) + (f.student.fechaBaja ? ` (baja ${formatFecha(f.student.fechaBaja, 'dd/MM')})` : ''),
+    },
+    { clave: 'asistencias', titulo: 'Asistencias', valor: (f) => String(f.asistencias) },
+    { clave: 'inasistencias', titulo: 'Inasistencias', valor: (f) => String(f.inasistencias) },
+    { clave: 'porcentaje', titulo: '% asistencia', valor: (f) => formatPorcentaje(f.porcentajeAsistencia) },
+    ...r.columnas.map((c) => ({ clave: `nota:${c.id}` as const, titulo: c.nombre, valor: (f: FilaAlumno) => formatNota(f.notas[c.id]) })),
+    ...(hayPromedio(r.columnas)
+      ? [{ clave: 'promedio' as const, titulo: 'Promedio', valor: (f: FilaAlumno) => (f.promedio === null ? '—' : formatNota(Math.round(f.promedio * 100) / 100)) }]
+      : []),
   ];
 }
 
 export function encabezadoAlumnos(r: ReporteCurso): string[] {
-  return [
-    'N°',
-    'Alumno',
-    'Asistencias',
-    'Inasistencias',
-    '% asistencia',
-    ...r.columnas.map((c) => c.nombre),
-    ...(hayPromedio(r.columnas) ? ['Promedio'] : []),
-  ];
+  return columnasAlumnos(r).map((c) => c.titulo);
 }
 
 export function filaAlumno(r: ReporteCurso, f: FilaAlumno, i: number): string[] {
-  return [
-    String(i + 1),
-    nombreCompleto(f.student) + (f.student.fechaBaja ? ` (baja ${formatFecha(f.student.fechaBaja, 'dd/MM')})` : ''),
-    String(f.asistencias),
-    String(f.inasistencias),
-    formatPorcentaje(f.porcentajeAsistencia),
-    ...r.columnas.map((c) => formatNota(f.notas[c.id])),
-    ...(hayPromedio(r.columnas) ? [f.promedio === null ? '—' : formatNota(Math.round(f.promedio * 100) / 100)] : []),
-  ];
+  return columnasAlumnos(r).map((c) => c.valor(f, i));
+}
+
+/** "Martes 03/11/2026" */
+export function fechaConDia(fecha: ISODate): string {
+  return capitalizar(formatFecha(fecha, 'EEEE dd/MM/yyyy'));
 }
 
 export function fechasInasistencia(f: FilaAlumno): string {

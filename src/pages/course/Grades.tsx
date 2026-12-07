@@ -122,7 +122,7 @@ export default function Grades() {
                   return (
                     <TableRow key={s.id} hover sx={{ opacity: baja ? 0.6 : 1 }}>
                       <TableCell sx={{ position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper', whiteSpace: 'nowrap' }}>
-                        {nombreCompleto(s)}
+                        {nombreCompleto(s, course.formatoNombre)}
                         {baja && (
                           <Typography component="span" variant="caption" color="text.secondary">
                             {' '}
@@ -135,7 +135,7 @@ export default function Grades() {
                           <CeldaNota
                             columna={c}
                             valor={s.notas?.[c.id] ?? null}
-                            etiqueta={`${c.nombre} de ${nombreCompleto(s)}`}
+                            etiqueta={`${c.nombre} de ${nombreCompleto(s, course.formatoNombre)}`}
                             onGuardar={(v) => saveNota(uid, course.id, s.id, c.id, v)}
                           />
                         </TableCell>
