@@ -17,9 +17,9 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import CheckCircle from '@mui/icons-material/CheckCircle';
 import { Link as RouterLink } from 'react-router';
 import CourseAvatar from '../components/CourseAvatar';
+import EstadoChip from '../components/EstadoChip';
 import MonthCalendar, { type MarcaDia } from '../components/MonthCalendar';
 import { mesDe } from '../components/marcas';
 import { plural } from '../components/format';
@@ -29,24 +29,12 @@ import { feriadoDe } from '../domain/feriados';
 import { usePref } from '../lib/prefs';
 import { useCursosOrdenados } from '../data/useCursosOrdenados';
 import { useClasesActivas, type ClaseDeCurso } from '../data/useClases';
-import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
-import { CAUSAS_AUSENCIA_DOCENTE, MOTIVOS_SUSPENSION } from '../domain/labels';
+import { formatFecha, formatFechaLarga, rangoHorario, todayISO } from '../domain/dates';
 import { clasesPendientes } from '../domain/pending';
 import { enReceso } from '../domain/schedule';
 import type { ISODate } from '../domain/types';
 
 const enlace = (c: ClaseDeCurso) => `/cursos/${c.course.id}/asistencia?clase=${encodeURIComponent(c.key)}`;
-
-function EstadoChip({ c }: { c: ClaseDeCurso }) {
-  const doc = c.doc;
-  if (!doc) return <Chip size="small" color="warning" label="Pendiente" />;
-  if (doc.estado === 'dada') return <Chip size="small" color="success" icon={<CheckCircle />} label="Tomada" />;
-  if (doc.estado === 'docenteAusente')
-    return <Chip size="small" color="error" variant="outlined" label={`Ausente: ${CAUSAS_AUSENCIA_DOCENTE[doc.causaAusenciaDocente ?? 'otrasCausas'].toLowerCase()}`} />;
-  if (doc.estado === 'movida')
-    return <Chip size="small" variant="outlined" label={doc.movidaA ? `Movida al ${formatFecha(doc.movidaA, 'dd/MM')}` : 'Movida'} />;
-  return <Chip size="small" variant="outlined" label={MOTIVOS_SUSPENSION[doc.motivoSuspension ?? 'otro']} />;
-}
 
 export default function Home() {
   const { profile, coursesLoaded, recesos } = useData();
@@ -149,7 +137,7 @@ export default function Home() {
                         {c.course.nombre}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {c.horaInicio} · {formatDuracion(c.duracionMin)}
+                        {rangoHorario(c.horaInicio, c.duracionMin)}
                         {c.course.materia && ` · ${c.course.materia}`}
                       </Typography>
                     </Box>
@@ -177,7 +165,7 @@ export default function Home() {
                       </ListItemIcon>
                       <ListItemText
                         primary={c.course.nombre}
-                        secondary={`${formatFecha(c.fecha, "EEEE d/MM")} · ${c.horaInicio}`}
+                        secondary={`${formatFecha(c.fecha, "EEEE d/MM")} · ${rangoHorario(c.horaInicio, c.duracionMin)}`}
                         slotProps={{ secondary: { sx: { '&::first-letter': { textTransform: 'uppercase' } } } }}
                       />
                       <Chip size="small" color="warning" variant="outlined" label="Completar" />

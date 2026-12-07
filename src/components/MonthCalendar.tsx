@@ -13,6 +13,8 @@ export interface MarcaDia {
   /** Relleno = clase pasada (registrada o pendiente); contorno = clase futura. */
   relleno: boolean;
   titulo: string;
+  /** La clase tiene una observación: se marca con un punto chico arriba del número. */
+  nota?: boolean;
 }
 
 const INICIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -114,8 +116,10 @@ export default function MonthCalendar({
                   outline: f === hoy && principal ? '2px solid' : 'none',
                   outlineColor: 'text.primary',
                   outlineOffset: 1,
+                  position: 'relative',
                 }}
               >
+                {principal?.nota && <PuntoObservacion />}
                 {Number(f.slice(8))}
               </Box>
               {ms.length > 1 && (
@@ -130,5 +134,26 @@ export default function MonthCalendar({
         })}
       </Box>
     </Box>
+  );
+}
+
+/** Punto chico arriba del número, del mismo color que el número (blanco sobre relleno). */
+export function PuntoObservacion({ sx }: { sx?: object }) {
+  return (
+    <Box
+      component="span"
+      data-testid="punto-observacion"
+      sx={{
+        position: 'absolute',
+        top: '16%',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        width: '0.25rem',
+        height: '0.25rem',
+        borderRadius: '50%',
+        bgcolor: 'currentColor',
+        ...sx,
+      }}
+    />
   );
 }

@@ -10,6 +10,7 @@ import { useAuth, useData, useUid } from '../data/contexts';
 import { saveProfile } from '../data/writes';
 import { ESCALA_LETRA, NOMBRES_TAMANO, useTamanoLetra } from '../lib/tamanoLetra';
 import type { TamanoLetra } from '../domain/types';
+import { BorrarCuenta, CambiarPassword } from './ProfileAccount';
 
 export default function Profile() {
   const uid = useUid();
@@ -88,6 +89,7 @@ export default function Profile() {
             />
           </CardContent>
         </Card>
+        {user && <CambiarPassword user={user} />}
         <Button
           variant="outlined"
           color="error"
@@ -96,6 +98,7 @@ export default function Profile() {
         >
           Cerrar sesión en este dispositivo
         </Button>
+        {user && <BorrarCuenta user={user} />}
       </Stack>
       <ConfirmDialog
         open={confirmarSalida}

@@ -52,6 +52,17 @@ export function nombreDia(diaSemana: number): string {
   return DIAS_SEMANA[diaSemana - 1] ?? '';
 }
 
+/** Hora en que termina una clase ("08:00" + 60 min → "09:00"; pasada la medianoche vuelve a 00). */
+export function horaFin(horaInicio: string, duracionMin: number): string {
+  const m = Number(horaInicio.slice(0, 2)) * 60 + Number(horaInicio.slice(3, 5)) + duracionMin;
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/** "08:00 a 09:00" */
+export function rangoHorario(horaInicio: string, duracionMin: number): string {
+  return `${horaInicio} a ${horaFin(horaInicio, duracionMin)}`;
+}
+
 export function formatDuracion(min: number): string {
   const h = Math.floor(min / 60);
   const m = min % 60;

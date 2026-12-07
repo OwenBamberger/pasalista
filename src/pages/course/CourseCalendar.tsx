@@ -80,7 +80,7 @@ export default function CourseCalendar() {
             todosClickables
             sombreado={(f) => enReceso(f, recesos)}
           />
-          <Leyenda color={course.color} />
+          <Leyenda color={course.color} conObservacion={clases.some((c) => !!c.doc?.observaciones)} />
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2, textAlign: 'center' }}>
             Tocá un día para ver o corregir su asistencia, o un día sin clase para agregar una clase extra.
           </Typography>

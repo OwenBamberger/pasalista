@@ -18,6 +18,8 @@ import {
   ListItemText,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
@@ -34,12 +36,21 @@ import type { MarcaDia } from '../components/MonthCalendar';
 import { useData, useUid } from '../data/contexts';
 import { useClasesActivas } from '../data/useClases';
 import { addReceso, deleteReceso } from '../data/writes';
-import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
+import { addDaysISO, formatFecha, formatFechaLarga, rangoHorario, todayISO } from '../domain/dates';
+import { etiquetaMes, etiquetaSemana, lunesDe } from '../domain/calendarViews';
+import { mesDe, moverMes } from '../components/marcas';
+import MesDetallado from '../components/MesDetallado';
+import SemanaDetallada from '../components/SemanaDetallada';
+import { usePref } from '../lib/prefs';
 import { ESTADOS_CLASE } from '../domain/labels';
 import { enReceso } from '../domain/schedule';
 import { compararNombres } from '../domain/courseOrder';
 import type { ISODate, Receso } from '../domain/types';
 import CampoFecha from '../components/CampoFecha';
+
+type Vista = 'anio' | 'mes' | 'semana';
+const ANTERIOR: Record<Vista, string> = { anio: 'Año anterior', mes: 'Mes anterior', semana: 'Semana anterior' };
+const SIGUIENTE: Record<Vista, string> = { anio: 'Año siguiente', mes: 'Mes siguiente', semana: 'Semana siguiente' };
 
 export default function GeneralCalendar() {
   const uid = useUid();
@@ -47,6 +58,9 @@ export default function GeneralCalendar() {
   const { clases } = useClasesActivas();
   const hoy = todayISO();
   const [anio, setAnio] = useState(() => anioInicial(courses.filter((c) => !c.archivadoEn), hoy));
+  const [vista, setVista] = usePref<Vista>('vistaCalendario', 'anio', true);
+  const [mes, setMes] = useState(() => mesDe(hoy));
+  const [lunes, setLunes] = useState(() => lunesDe(hoy));
   const [dia, setDia] = useState<ISODate | null>(null);
   const [nuevoReceso, setNuevoReceso] = useState(false);
   const [borrar, setBorrar] = useState<Receso | null>(null);
@@ -70,32 +84,26 @@ export default function GeneralCalendar() {
   const activos = courses.filter((c) => !c.archivadoEn).sort((a, b) => compararNombres(a.nombre, b.nombre));
   const rango = mesesConCursos(activos, anio);
 
+  function mover(n: number) {
+    if (vista === 'anio') setAnio(anio + n);
+    else if (vista === 'mes') setMes(moverMes(mes, n));
+    else setLunes(addDaysISO(lunes, 7 * n));
+  }
+  function irAHoy() {
+    setMes(mesDe(hoy));
+    setLunes(lunesDe(hoy));
+  }
+
   return (
-    <Page
-      titulo="Calendario"
-      maxWidth={1200}
-      acciones={
-        <Stack direction="row" sx={{ alignItems: 'center' }}>
-          <IconButton aria-label="Año anterior" onClick={() => setAnio(anio - 1)}>
-            <ChevronLeft />
-          </IconButton>
-          <Typography variant="h6" sx={{ minWidth: 56, textAlign: 'center' }} data-testid="anio-calendario">
-            {anio}
-          </Typography>
-          <IconButton aria-label="Año siguiente" onClick={() => setAnio(anio + 1)}>
-            <ChevronRight />
-          </IconButton>
-        </Stack>
-      }
-    >
+    <Page titulo="Calendario" maxWidth={1200}>
       <Card sx={{ mb: 2 }}>
         <CardContent>
-          <Stack direction="row" sx={{ alignItems: 'center', mb: 1, gap: 1 }}>
+          <Stack direction="row" sx={{ alignItems: 'center', mb: 1, gap: 1, flexWrap: 'wrap' }}>
             <BeachAccessOutlined color="action" />
             <Typography variant="h6" sx={{ flexGrow: 1 }}>
               Vacaciones
             </Typography>
-            <Button startIcon={<AddIcon />} onClick={() => setNuevoReceso(true)}>
+            <Button startIcon={<AddIcon />} onClick={() => setNuevoReceso(true)} sx={{ flexShrink: 0, ml: 'auto' }}>
               Marcar vacaciones
             </Button>
           </Stack>
@@ -124,6 +132,38 @@ export default function GeneralCalendar() {
 
       <Card>
         <CardContent>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1, mb: 2 }}>
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={vista}
+              onChange={(_, v: Vista | null) => v && setVista(v)}
+              aria-label="Vista del calendario"
+            >
+              <ToggleButton value="anio">Año</ToggleButton>
+              <ToggleButton value="mes">Mes</ToggleButton>
+              <ToggleButton value="semana">Semana</ToggleButton>
+            </ToggleButtonGroup>
+            <Stack direction="row" sx={{ alignItems: 'center', flexGrow: 1, justifyContent: 'flex-end', minWidth: 0 }}>
+              <IconButton aria-label={ANTERIOR[vista]} onClick={() => mover(-1)}>
+                <ChevronLeft />
+              </IconButton>
+              <Typography
+                sx={{ fontWeight: 600, textAlign: 'center', minWidth: 0, flexShrink: 1, '&::first-letter': { textTransform: 'uppercase' } }}
+                data-testid={vista === 'anio' ? 'anio-calendario' : 'periodo-calendario'}
+              >
+                {vista === 'anio' ? anio : vista === 'mes' ? etiquetaMes(mes) : etiquetaSemana(lunes)}
+              </Typography>
+              <IconButton aria-label={SIGUIENTE[vista]} onClick={() => mover(1)}>
+                <ChevronRight />
+              </IconButton>
+              {vista !== 'anio' && (
+                <Button size="small" onClick={irAHoy} disabled={vista === 'mes' ? mes === mesDe(hoy) : lunes === lunesDe(hoy)}>
+                  Hoy
+                </Button>
+              )}
+            </Stack>
+          </Stack>
           {activos.length > 0 && (
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
               {activos.map((c) => (
@@ -131,15 +171,19 @@ export default function GeneralCalendar() {
               ))}
             </Stack>
           )}
-          <YearCalendar
-            desde={rango.desde}
-            hasta={rango.hasta}
-            marcas={marcas}
-            hoy={hoy}
-            onDia={setDia}
-            todosClickables
-            sombreado={(f) => enReceso(f, recesos)}
-          />
+          {vista === 'anio' && (
+            <YearCalendar
+              desde={rango.desde}
+              hasta={rango.hasta}
+              marcas={marcas}
+              hoy={hoy}
+              onDia={setDia}
+              todosClickables
+              sombreado={(f) => enReceso(f, recesos)}
+            />
+          )}
+          {vista === 'mes' && <MesDetallado mes={mes} clases={clases} hoy={hoy} sombreado={(f) => enReceso(f, recesos)} onDia={setDia} />}
+          {vista === 'semana' && <SemanaDetallada lunes={lunes} clases={clases} hoy={hoy} recesos={recesos} />}
         </CardContent>
       </Card>
 
@@ -160,7 +204,7 @@ export default function GeneralCalendar() {
                 </ListItemIcon>
                 <ListItemText
                   primary={c.course.nombre}
-                  secondary={`${c.horaInicio} · ${formatDuracion(c.duracionMin)}${c.origen === 'extra' ? ' · clase extra' : ''} · ${
+                  secondary={`${rangoHorario(c.horaInicio, c.duracionMin)}${c.origen === 'extra' ? ' · clase extra' : ''} · ${
                     c.doc ? ESTADOS_CLASE[c.doc.estado] : c.fecha <= hoy ? 'sin registrar' : 'próxima'
                   }`}
                 />

@@ -96,28 +96,23 @@ Si la tabla arranca con todos presentes, hay que distinguir "no pasé lista" de 
 9. **Plantilla de notas por defecto en el Perfil**: cada curso nuevo hereda las 4 columnas por defecto.
 10. **Exportar a Excel/CSV** además de PDF (las escuelas suelen pedir planillas).
 11. **"Duplicar curso"** para el año siguiente (mismos horarios/alumnos como punto de partida).
-12. **Observaciones** por clase (tema dado) y por alumno. Muy útil para el libro de temas.
+12. **Observaciones por clase** (decidido: sólo por clase, sin tema del día ni observaciones por alumno). No
+    aparecen en estadísticas ni en el PDF; el calendario del curso marca los días que tienen una.
 13. **Modo offline**: en muchas escuelas el wifi es malo. Al menos, que la toma de asistencia funcione sin
     conexión y sincronice después.
 14. **Recuperar contraseña por email** (si no, cualquier olvido es un problema de soporte para vos).
 
 **Privacidad / legal:**
 15. Datos de menores → Ley 25.326 de Protección de Datos Personales. Guardar lo mínimo (nombre y apellido),
-    aislamiento estricto por docente (reglas de seguridad de Firestore), backups, y opción de exportar/borrar la cuenta.
+    aislamiento estricto por docente (reglas de seguridad de Firestore), backups, y opción de borrar la cuenta.
 
 ---
 
 ## 4. Importación desde Google Classroom
 
-Tres niveles, de menor a mayor esfuerzo:
-
-| Opción | Esfuerzo | Notas |
-|---|---|---|
-| **Pegar lista** (copiar los nombres desde la pestaña "Personas" de Classroom, uno por línea) | Bajo | Funciona siempre. **MVP.** |
-| **Importar CSV / Google Sheets** (Classroom exporta calificaciones a Sheets con los nombres) | Bajo-medio | Detectar columnas Nombre/Apellido. |
-| **API de Google Classroom** (login con Google, elegir curso, traer alumnos) | Alto | Scopes `classroom.courses.readonly` y `classroom.rosters.readonly` son *sensibles*: requieren verificación de Google para uso público (en modo prueba hasta 100 usuarios, con re-login frecuente). Además, las cuentas institucionales (Workspace for Education) pueden tener bloqueadas apps de terceros por el administrador. Dejar para el final. |
-
-En todas: mostrar una vista previa, detectar duplicados y permitir corregir "Apellido, Nombre" antes de guardar.
+Decidido: sólo **Pegar lista**. Se copian los nombres desde la pestaña **Personas** de Classroom y se pegan uno por
+línea; la app muestra una vista previa, detecta duplicados y permite corregir "Apellido, Nombre" antes de guardar.
+Importar CSV/Sheets y la API de Classroom quedaron descartados.
 
 ---
 
@@ -126,7 +121,6 @@ En todas: mostrar una vista previa, detectar duplicados y permitir corregir "Ape
 ### 5.1 Plataforma: PWA
 App web instalable (PWA) con React + TypeScript + Vite: un solo código para celular, tablet y PC, se instala
 desde el navegador, sin costos de tiendas, y compartirla con otros docentes es mandar un link.
-Si más adelante se quiere estar en las tiendas, se puede empaquetar con **Capacitor** reutilizando el código.
 
 ### 5.2 Decisión: Firebase en lugar de Supabase
 La madre pasa lista desde el **celular** y la **conexión en las escuelas es mala**, así que el modo sin conexión es un
@@ -175,7 +169,7 @@ users/{uid}/courses/{courseId}     nombre, materia, escuela, cicloLectivo, color
   …/extras/{id}                    fecha, horaInicio, duracionMin, reemplazaA, reemplazaClave   (clases fuera del horario)
   …/sessions/{fecha}__{slotId}     fecha, horaInicio, duracionMin, origen ('regla'|'extra'), slotId,
   …/sessions/{fecha}__extra_{id}   estado ('dada'|'docenteAusente'|'suspendida'|'movida'), movidaA,
-                                   motivoSuspension, causaAusenciaDocente,
+                                   motivoSuspension, causaAusenciaDocente, observaciones (texto libre, opcional),
                                    ausencias: { [studentId]: 'ausente' }, tomadaEn
 ```
 
@@ -197,7 +191,7 @@ Claves del diseño:
   `reemplazaA`. Deshacer = borrar la extra, que también borra el registro "movida".
 - **Notas:** si `columnasNota` falta, se usan las 4 por defecto. Las pre-notas son texto libre (cada curso usa su escala).
 - **Cuatrimestres:** las estadísticas se filtran por `finPrimerCuatrimestre` de cada curso.
-- Pendiente: `feriados` sugeridos.
+- **Feriados:** se sugieren desde `domain/feriados.ts`; no se guardan hasta que el docente suspende las clases.
 
 ---
 
@@ -217,7 +211,7 @@ Claves del diseño:
      botón **Confirmar**.
    - *Calendario del curso*: clases pasadas y futuras coloreadas por estado; tocar un día abre su asistencia.
    - *Notas*: tabla editable tipo planilla; configurar columnas.
-   - *Alumnos*: agregar, pegar lista, importar, ordenar (alfabético / arrastrar), alta/baja.
+   - *Alumnos*: agregar, pegar lista, ordenar (alfabético / arrastrar), alta/baja.
    - *Configuración*: nombre, color, horarios (con historial de vigencias), modo de conteo, archivar.
    - Botón **Estadísticas**.
 4. **Estadísticas del curso**
@@ -227,9 +221,9 @@ Claves del diseño:
    - Filtros por cuatrimestre. Exportar PDF / Excel.
 5. **Estadísticas generales**: totales por curso, faltas docentes por causa (útil para la administración).
 6. **Calendario anual**: todos los cursos, vista año/mes/semana.
-7. **Cursos archivados**: solo lectura, restaurar, ver estadísticas.
-8. **Perfil**: datos, contraseña, plantilla de notas, modo de conteo por defecto,
-   cerrar sesión.
+7. **Cursos archivados**: restaurar, ver estadísticas (se siguen pudiendo editar).
+8. **Perfil**: datos, tamaño de letra, modo de conteo por defecto, cambiar la contraseña, cerrar sesión y borrar la
+   cuenta.
 
 ---
 
@@ -290,10 +284,23 @@ Claves del diseño:
 - Modificar PDF: `Course.opcionesPdf` (`domain/pdfOptions.ts`) guarda las tablas apagadas y las líneas quitadas.
 - Aviso de feriado en la página principal con Suspender (escritura en lote) u Omitir.
 
-### Fase 4 — Extras
-- Importar CSV/Sheets; luego API de Google Classroom.
-- Observaciones y tema del día.
-- Empaquetado con Capacitor para tiendas.
+### ✅ Sesión vencida y datos del emulador
+- `npm run dev:emu` guarda los datos de prueba en `.emulador/` al cerrar con Ctrl+C y los vuelve a cargar;
+  `npm run dev:emu:limpio` empieza de cero.
+- Si la sesión deja de valer (cuenta borrada, emulador reiniciado), la app la cierra y avisa "Tu sesión venció".
+  Los errores de red no cierran la sesión: la app sigue andando sin conexión.
+
+### ✅ Observaciones, cuenta y vistas del calendario
+- Horarios con hora de fin ("08:00 a 09:00") en Inicio, Mis cursos, Asistencia y Calendario. Los formularios de
+  horarios siguen con la duración en minutos.
+- En Asistencia, "Vale N clases" aparece al pasar el puntero (o con un toque largo) sobre el horario.
+- Observaciones por clase (`SessionDoc.observaciones`), con un punto sobre el número en el calendario del curso.
+- Calendario general con vistas Año, Mes y Semana; la elegida se recuerda mientras dure la sesión.
+- Perfil: cambiar la contraseña y borrar la cuenta con todos sus datos.
+
+Descartado por decisión: importar CSV/Sheets y la API de Classroom, tema del día, observaciones por alumno,
+empaquetado para tiendas, exportar todos los datos, más edición de la plantilla de notas y archivados de sólo
+lectura. Publicar la app queda para cuando se decida.
 
 **Recomendación de proceso:** que tu madre use la Fase 1 en un curso real cuanto antes. El feedback sobre la tabla de
 asistencia (la pantalla que usará todos los días) vale más que cualquier funcionalidad extra.
@@ -305,7 +312,7 @@ asistencia (la pantalla que usará todos los días) vale más que cualquier func
 Decididas:
 - Dispositivo principal: **celular, con conexión mala** → offline en el MVP.
 - Una falta en un día que vale N clases cuenta como **N inasistencias**.
-- Distribución: **link instalable (PWA)**, sin tiendas por ahora.
+- Distribución: **link instalable (PWA)**, sin tiendas.
 - Stack: **React + TypeScript** (experiencia del desarrollador).
 - Receso invernal: se marca en el calendario general, vale para todos los cursos y **resta de las clases previstas
   y de las reales**.

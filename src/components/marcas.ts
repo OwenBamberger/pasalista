@@ -12,6 +12,11 @@ export const moverMes = (mes: Mes, n: number): Mes => format(addMonths(parseDate
 
 /** Cómo se pinta una clase en un calendario según su estado. */
 export function marcaDeClase(c: Clase, hoy: ISODate, colorFutura: string): MarcaDia {
+  const m = marcaSinNota(c, hoy, colorFutura);
+  return c.doc?.observaciones ? { ...m, nota: true, titulo: `${m.titulo} · con observación` } : m;
+}
+
+function marcaSinNota(c: Clase, hoy: ISODate, colorFutura: string): MarcaDia {
   const doc = c.doc;
   const extra = c.origen === 'extra' ? ' (clase extra)' : '';
   if (doc?.estado === 'movida')

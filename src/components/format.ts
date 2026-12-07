@@ -1,10 +1,10 @@
-import { formatDuracion, nombreDia } from '../domain/dates';
+import { nombreDia, rangoHorario } from '../domain/dates';
 import { franjaTerminada } from '../domain/schedule';
 import type { ISODate, Slot } from '../domain/types';
 
 export function describirFranja(s: Pick<Slot, 'diaSemana' | 'horaInicio' | 'duracionMin'>): string {
   const dia = nombreDia(s.diaSemana);
-  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${s.horaInicio} (${formatDuracion(s.duracionMin)})`;
+  return `${dia.charAt(0).toUpperCase()}${dia.slice(1)} ${rangoHorario(s.horaInicio, s.duracionMin)}`;
 }
 
 /** Franjas vigentes hoy o futuras, en orden de semana. */

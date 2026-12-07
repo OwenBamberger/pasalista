@@ -92,6 +92,8 @@ export interface SessionDoc {
   tomadaEn: string;
   /** Si estado = movida: fecha de la clase extra que la reemplaza. */
   movidaA?: ISODate | null;
+  /** Comentario libre de la docente sobre esa clase. No entra en estadísticas ni en el PDF. */
+  observaciones?: string;
 }
 
 /** Una clase puntual fuera del horario semanal (recuperación, o una clase movida a otro día). */

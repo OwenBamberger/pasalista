@@ -18,6 +18,7 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
   Typography,
   useMediaQuery,
   useTheme,
@@ -41,7 +42,7 @@ import { useClasesDeCurso } from '../../data/useClases';
 import { useStudents } from '../../data/useStudents';
 import { addExtra, deleteExtra, deleteSession, moveClase, saveSession } from '../../data/writes';
 import { useSyncState } from '../../lib/sync';
-import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../../domain/dates';
+import { formatFecha, formatFechaLarga, rangoHorario, todayISO } from '../../domain/dates';
 import { CAUSAS_AUSENCIA_DOCENTE, ESTADOS_CLASE, MOTIVOS_SUSPENSION } from '../../domain/labels';
 import { claseSugerida } from '../../domain/pending';
 import { extraKey } from '../../domain/schedule';
@@ -97,6 +98,8 @@ export default function Attendance() {
   const movida = clase.doc?.estado === 'movida';
   const ocupadas = clases.filter((c) => c.doc?.estado !== 'movida');
   const pendientes = clases.filter((c) => c.key !== clase.key && c.fecha <= hoy && !c.doc);
+  const horario = rangoHorario(clase.horaInicio, clase.duracionMin);
+  const valeTexto = `Vale ${plural(unidadesDeClase(clase.duracionMin, course.modoConteo), 'clase')}`;
   const siguientePendiente = [...pendientes].reverse().find((c) => c.fecha < clase.fecha) ?? pendientes[0];
 
   return (
@@ -109,9 +112,11 @@ export default function Attendance() {
           <Typography variant="h6" sx={{ lineHeight: 1.3, '&::first-letter': { textTransform: 'uppercase' } }} data-testid="fecha-clase">
             {formatFechaLarga(clase.fecha)}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {clase.horaInicio} · {formatDuracion(clase.duracionMin)} · vale {plural(unidadesDeClase(clase.duracionMin, course.modoConteo), 'clase')}
-          </Typography>
+          <Tooltip title={valeTexto} enterTouchDelay={300} placement="bottom">
+            <Typography variant="body2" color="text.secondary" aria-label={`${horario}, ${valeTexto.toLowerCase()}`} data-testid="horario-clase" sx={{ display: 'inline-block', cursor: 'default' }}>
+              {horario}
+            </Typography>
+          </Tooltip>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', mt: 0.5 }}>
             {clase.fecha === hoy && <Chip size="small" color="primary" label="Hoy" />}
             {extra && <Chip size="small" color="secondary" variant="outlined" label={extra.reemplazaA ? 'Movida' : 'Clase extra'} />}
@@ -326,6 +331,7 @@ function EditorAsistencia({ clase, onGuardado }: { clase: Clase; onGuardado: (me
   const [causa, setCausa] = useState<CausaAusenciaDocente | ''>(doc?.causaAusenciaDocente ?? '');
   const [motivo, setMotivo] = useState<MotivoSuspension | ''>(doc?.motivoSuspension ?? '');
   const [ausentes, setAusentes] = useState<Set<string>>(() => new Set(Object.keys(doc?.ausencias ?? {})));
+  const [observaciones, setObservaciones] = useState(doc?.observaciones ?? '');
   const [dirty, setDirty] = useState(false);
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
 
@@ -368,6 +374,7 @@ function EditorAsistencia({ clase, onGuardado }: { clase: Clase; onGuardado: (me
       ausencias:
         estado === 'dada' ? Object.fromEntries(ausentesActivos.map((s) => [s.id, 'ausente' as const])) : {},
       tomadaEn: new Date().toISOString(),
+      ...(observaciones.trim() ? { observaciones: observaciones.trim() } : {}),
     };
     saveSession(uid, course.id, registro);
     onGuardado(online ? 'Asistencia guardada.' : 'Guardada en este dispositivo. Se enviará al volver la conexión.');
@@ -451,6 +458,20 @@ function EditorAsistencia({ clase, onGuardado }: { clase: Clase; onGuardado: (me
         )}
       </Card>
 
+      <Card sx={{ p: 2, mb: 2 }}>
+        <TextField
+          label="Observaciones (opcional)"
+          placeholder="Algo para recordar de esta clase"
+          value={observaciones}
+          onChange={(e) => cambiar(setObservaciones)(e.target.value)}
+          multiline
+          minRows={1}
+          maxRows={6}
+          slotProps={{ htmlInput: { maxLength: 1000 } }}
+          helperText={doc ? undefined : 'Se guarda al confirmar. No aparece en las estadísticas ni en el PDF.'}
+        />
+      </Card>
+
       {estado === 'dada' && (
         <Card>
           <Stack direction="row" sx={{ px: 2, py: 1.5, alignItems: 'center', flexWrap: 'wrap', columnGap: 1, borderBottom: 1, borderColor: 'divider' }}>
@@ -532,7 +553,8 @@ function EditorAsistencia({ clase, onGuardado }: { clase: Clase; onGuardado: (me
         onClose={() => setConfirmarBorrado(false)}
         onConfirm={() => deleteSession(uid, course.id, clase.key)}
       >
-        La clase vuelve a quedar sin registrar y se borran las inasistencias cargadas ese día.
+        La clase vuelve a quedar sin registrar y se borran las inasistencias cargadas ese día
+        {doc?.observaciones ? ' y la observación' : ''}.
       </ConfirmDialog>
     </>
   );

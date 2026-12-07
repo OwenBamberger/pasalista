@@ -66,7 +66,8 @@ las compactas van de a dos por fila). La app recuerda lo que elegiste. Si tenés
 muestra los primeros 8 y un botón **Mostrar más**.
 
 **Alumnos:** dentro del curso, en la pestaña **Alumnos**:
-- **Pegar lista**: copiá los nombres desde Google Classroom (o de donde sea), uno por renglón, y pegalos.
+- **Pegar lista**: copiá los nombres, uno por renglón, y pegalos. Desde Google Classroom: abrí la clase → pestaña
+  **Personas** → seleccioná los nombres de la lista de alumnos con el dedo o el mouse → copiar.
   Antes de agregarlos te muestra cómo quedan. Si los nombres vienen en minúscula, se ponen solos con mayúscula
   inicial (*pérez, juan* → *Pérez, Juan*).
 - **Agregar alumno**: de a uno.
@@ -80,6 +81,13 @@ muestra los primeros 8 y un botón **Mostrar más**.
 1. Abrí la app. En **Página principal**, en **Hoy**, están las clases del día. Tocá la que corresponde.
 2. **Todos aparecen presentes.** Tocá sólo a quienes faltaron (se ponen en rojo).
 3. Tocá **Confirmar asistencia**. Listo.
+
+Arriba, debajo de la fecha, se ve el horario (*17:00 a 19:00*). Si dejás el puntero encima (o lo tocás un rato en el
+celular), dice cuántas clases vale ese día.
+
+**Observaciones (opcional):** debajo de *¿Qué pasó en esta clase?* hay un campo para anotar lo que quieras de esa
+clase (por ejemplo, *"vinieron a sacar fotos"*). Se guarda al confirmar. No aparece en las estadísticas ni en el PDF;
+en el calendario del curso, los días con observación tienen un puntito arriba del número.
 
 Si **no hubo clase**, en *¿Qué pasó en esta clase?* elegí:
 - **Docente ausente** y la causa: por enfermedad, por causas privadas, por otras causas o injustificada.
@@ -107,6 +115,10 @@ Ahí podés cambiar la asistencia o tocar **Deshacer registro**.
 
 Menú **☰** → **Calendario** → **Marcar vacaciones** → elegí desde y hasta → **Guardar**.
 Vale para todos los cursos a la vez: esos días no cuentan ni como clases previstas ni como dadas.
+
+**Ver el calendario por año, mes o semana:** arriba del calendario elegí **Año**, **Mes** o **Semana**. Las flechas
+pasan al anterior o al siguiente, y **Hoy** vuelve al actual. En **Semana** se ven las clases de cada día con su
+horario y si ya pasaste lista; tocá una para abrirla. La app recuerda la vista elegida hasta que la cierres.
 
 ## 8. Notas
 
@@ -144,3 +156,11 @@ La fecha en que termina el 1.er cuatrimestre se cambia en **Configuración** del
 
 Menú **☰** → **Perfil** → **Tamaño de letra**: *Chica*, *Normal*, *Grande* o *Muy grande*. Cambia todos los textos
 de la app y se aplica también en tus otros dispositivos.
+
+## 12. Tu cuenta
+
+Menú **☰** → **Perfil**:
+- **Cambiar contraseña:** escribí la actual y la nueva (al menos 6 caracteres) y tocá **Cambiar contraseña**.
+  Hace falta internet.
+- **Borrar mi cuenta:** borra la cuenta y todos sus datos (cursos, alumnos, asistencia, notas y vacaciones). Pide
+  tu contraseña y **no se puede deshacer**.

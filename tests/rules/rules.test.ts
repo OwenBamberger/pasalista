@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
-import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc, terminate, type Firestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore, setDoc, terminate, type Firestore } from 'firebase/firestore';
 
 const HOST = '127.0.0.1';
 
@@ -53,6 +53,12 @@ describe('reglas de Firestore', () => {
 
   it('otro docente no puede escribir esos datos', async () => {
     await expect(setDoc(doc(beto.db, 'users', ana.uid, 'courses', 'c2'), { nombre: 'intruso' })).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('otro docente no puede borrar esos datos, y el dueño sí (borrar la cuenta)', async () => {
+    await expect(deleteDoc(doc(beto.db, 'users', ana.uid, 'courses', 'c1', 'students', 's1'))).rejects.toMatchObject({ code: 'permission-denied' });
+    await setDoc(doc(ana.db, 'users', ana.uid, 'recesos', 'r1'), { nombre: 'Vacaciones' });
+    await expect(deleteDoc(doc(ana.db, 'users', ana.uid, 'recesos', 'r1'))).resolves.toBeUndefined();
   });
 
   it('sin sesión no se puede leer nada', async () => {

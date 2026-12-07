@@ -1,8 +1,9 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { COLOR_ESTADO } from '../domain/labels';
+import { PuntoObservacion } from './MonthCalendar';
 
 /** Referencias de colores de los calendarios de un curso. */
-export default function Leyenda({ conReceso = true, color }: { conReceso?: boolean; color?: string }) {
+export default function Leyenda({ conReceso = true, color, conObservacion = false }: { conReceso?: boolean; color?: string; conObservacion?: boolean }) {
   const items = [
     { color: COLOR_ESTADO.dada, label: 'Dada' },
     { color: COLOR_ESTADO.pendiente, label: 'Sin registrar' },
@@ -21,6 +22,14 @@ export default function Leyenda({ conReceso = true, color }: { conReceso?: boole
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 12, height: 12, borderRadius: '50%', border: 2, borderColor: color, boxSizing: 'border-box' }} />
           <Typography variant="caption">Próxima</Typography>
+        </Stack>
+      )}
+      {conObservacion && (
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+          <Box sx={{ width: 12, height: 12, borderRadius: '50%', border: 1, borderColor: 'text.secondary', position: 'relative', boxSizing: 'border-box', color: 'text.primary' }}>
+            <PuntoObservacion sx={{ top: '12%', width: 3, height: 3 }} />
+          </Box>
+          <Typography variant="caption">Con observación</Typography>
         </Stack>
       )}
       {conReceso && (
