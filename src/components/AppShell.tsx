@@ -130,7 +130,16 @@ export default function AppShell() {
       <AppBar position="fixed" color="inherit" elevation={0} sx={{ zIndex: (t) => t.zIndex.drawer + 1, borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar>
           {!desktop && (
-            <IconButton edge="start" aria-label="Abrir menú" onClick={() => setAbierto(true)} sx={{ mr: 1 }}>
+            <IconButton
+              edge="start"
+              aria-label="Abrir menú"
+              onClick={(e) => {
+                // El menú oculta el resto de la página a los lectores de pantalla: el foco no puede quedar en el botón.
+                e.currentTarget.blur();
+                setAbierto(true);
+              }}
+              sx={{ mr: 1 }}
+            >
               <MenuIcon />
             </IconButton>
           )}
