@@ -51,8 +51,9 @@ npm run dev:emu
 
 La app queda en http://localhost:5173 y la consola de los emuladores en http://localhost:4000.
 
-Los datos de prueba (cuentas, cursos, asistencia) se guardan en la carpeta `.emulador/` al cerrar con **Ctrl+C**
-(una sola vez, y esperar a que termine) y se vuelven a cargar la próxima vez. Para empezar de cero:
+Los datos de prueba (cuentas, cursos, asistencia) se guardan en la carpeta `.emulador/` solos cada 30 segundos
+y al cerrar con **Ctrl+C** (esperar a que diga "Listo"), y se vuelven a cargar la próxima vez. Si Windows pregunta
+"¿Desea terminar el trabajo por lotes (S/N)?", se puede responder S: los datos ya están guardados. Para empezar de cero:
 
 ```bash
 npm run dev:emu:limpio

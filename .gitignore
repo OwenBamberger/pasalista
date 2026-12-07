@@ -31,6 +31,7 @@ firestore-debug.log*
 ui-debug.log*
 # Datos de prueba de los emuladores (npm run dev:emu)
 .emulador/
+firebase-export-*/
 .env
 .env.*
 !.env.example
