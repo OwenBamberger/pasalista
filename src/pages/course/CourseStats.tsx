@@ -19,10 +19,8 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
-  Tabs,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -31,6 +29,8 @@ import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import TableViewOutlined from '@mui/icons-material/TableViewOutlined';
 import { useNavigate, useOutletContext } from 'react-router';
 import YearCalendar from '../../components/YearCalendar';
+import TabsDeslizables from '../../components/TabsDeslizables';
+import DeslizableHorizontal from '../../components/DeslizableHorizontal';
 import { marcaDeClase, mesDe } from '../../components/marcas';
 import type { MarcaDia } from '../../components/MonthCalendar';
 import { plural } from '../../components/format';
@@ -131,10 +131,10 @@ export default function CourseStats() {
         {periodo !== 'anio' && ' · el fin del 1.er cuatrimestre se cambia en Configuración'}
       </Typography>
 
-      <Tabs value={vista} onChange={(_, v) => setVista(v)} sx={{ mb: 2 }}>
+      <TabsDeslizables value={vista} onChange={(_, v) => setVista(v)} sx={{ mb: 2 }}>
         <Tab value="curso" label="Del curso" />
         <Tab value="alumnos" label="Por alumno" />
-      </Tabs>
+      </TabsDeslizables>
 
       {vista === 'curso' && (
         <>
@@ -223,7 +223,7 @@ export default function CourseStats() {
 
       {vista === 'alumnos' && (
         <Card>
-          <TableContainer>
+          <DeslizableHorizontal ocultarBarra={false}>
             <Table size="small" data-testid="planilla-alumnos">
               <TableHead>
                 <TableRow>
@@ -274,7 +274,7 @@ export default function CourseStats() {
                 ))}
               </TableBody>
             </Table>
-          </TableContainer>
+          </DeslizableHorizontal>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', p: 1.5 }}>
             El porcentaje se calcula sobre las clases dadas mientras el alumno estaba inscripto. Una falta en un día que vale 2 clases
             cuenta como 2 inasistencias. Tocá el número de inasistencias para ver las fechas.
@@ -338,7 +338,7 @@ export function Leyenda({ conReceso = true }: { conReceso?: boolean }) {
       {conReceso && (
         <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 12, height: 12, borderRadius: 0.5, bgcolor: 'rgba(144,164,174,0.5)' }} />
-          <Typography variant="caption">Receso</Typography>
+          <Typography variant="caption">Vacaciones</Typography>
         </Stack>
       )}
     </Stack>

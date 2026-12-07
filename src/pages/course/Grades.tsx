@@ -19,13 +19,13 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableContainer,
   TableHead,
   TableRow,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
+import DeslizableHorizontal from '../../components/DeslizableHorizontal';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVert from '@mui/icons-material/MoreVert';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -93,7 +93,7 @@ export default function Grades() {
         </Card>
       ) : (
         <Card>
-          <TableContainer sx={{ maxHeight: 'calc(100dvh - 260px)' }}>
+          <DeslizableHorizontal ocultarBarra={false} contenedorSx={{ maxHeight: 'calc(100dvh - 260px)', overflowY: 'auto' }}>
             <Table stickyHeader size="small" data-testid="planilla-notas">
               <TableHead>
                 <TableRow>
@@ -150,7 +150,7 @@ export default function Grades() {
                 })}
               </TableBody>
             </Table>
-          </TableContainer>
+          </DeslizableHorizontal>
         </Card>
       )}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>

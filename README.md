@@ -25,7 +25,8 @@ El diseño completo, las decisiones y la hoja de ruta están en [`docs/PLAN.md`]
 - Notas: planilla editable con columnas configurables (pre-notas con la escala que quiera cada curso, notas
   numéricas y promedio).
 - Estadísticas por curso (año o cuatrimestre) con PDF y planilla CSV, y estadísticas generales de todos los cursos.
-- Calendario general con todos los cursos y el receso invernal, que resta clases en todos los cursos por igual.
+- Calendario general con todos los cursos y las vacaciones de invierno, que restan clases en todos los cursos por igual.
+- Fechas en día/mes/año y horas en 24 h; aviso cuando un horario se superpone con otro curso; orden y tamaño de las tarjetas en Mis cursos.
 - Clases extra, clases movidas a otro día y duplicar un curso para el año siguiente.
 
 ## Desarrollo

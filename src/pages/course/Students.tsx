@@ -25,7 +25,7 @@ import { useUid } from '../../data/contexts';
 import { useStudents } from '../../data/useStudents';
 import { addStudents, deleteStudent, saveStudentOrder, updateCourse, updateStudent } from '../../data/writes';
 import { formatFecha } from '../../domain/dates';
-import { nombreCompleto, ordenarAlumnos } from '../../domain/students';
+import { capitalizarNombre, nombreCompleto, ordenarAlumnos } from '../../domain/students';
 import type { OrdenAlumnos, Student } from '../../domain/types';
 import type { CourseOutletContext } from './CourseLayout';
 import { PasteListDialog, StudentDialog, type DatosAlumno } from './StudentDialogs';
@@ -61,7 +61,7 @@ export default function Students() {
   }
 
   function guardarNuevo(d: DatosAlumno) {
-    addStudents(uid, course.id, [{ ...d, posicion: siguientePosicion() }]);
+    addStudents(uid, course.id, [{ ...d, apellido: capitalizarNombre(d.apellido), nombre: capitalizarNombre(d.nombre), posicion: siguientePosicion() }]);
     setDialogo(null);
   }
 

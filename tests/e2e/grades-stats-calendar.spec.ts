@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { llenarFecha, llenarHora } from './helpers';
 
 /** Fechas calculadas en el navegador, con su zona horaria. */
 async function fechas(page: Page) {
@@ -16,18 +17,18 @@ async function crearCuentaYCurso(page: Page) {
   await page.goto('/registro');
   await page.getByLabel('Tu nombre').fill('Marta');
   await page.getByLabel('Email').fill(`docente${Date.now()}n@ejemplo.com`);
-  await page.getByLabel('Contraseña').fill('secreta123');
+  await page.getByLabel(/^Contraseña/).fill('secreta123');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await expect(page.getByText('¡Hola, Marta!')).toBeVisible();
 
   const f = await fechas(page);
   await page.getByRole('link', { name: 'Crear mi primer curso' }).click();
   await page.getByLabel('Nombre del curso').fill('3° B');
-  await page.getByLabel('Primer día de clases').fill(f.inicio);
-  await page.getByLabel('Último día de clases').fill(f.fin);
+  await llenarFecha(page, 'Primer día de clases', f.inicio);
+  await llenarFecha(page, 'Último día de clases', f.fin);
   await page.getByRole('combobox', { name: 'Día' }).click();
   await page.getByRole('option', { name: f.diaHoy, exact: true }).click();
-  await page.getByLabel('Hora', { exact: true }).fill('17:00');
+  await llenarHora(page, 'Hora', '17:00');
   await page.getByLabel('Duración (minutos)').fill('120');
   await page.getByRole('button', { name: 'Crear curso' }).click();
 
@@ -85,11 +86,11 @@ test('notas, estadísticas, receso, clases movidas y extra, duplicar curso', asy
   await page.goto('/');
   await expect(olvidadas).toHaveCount(3);
   await page.goto('/calendario');
-  await page.getByRole('button', { name: 'Marcar receso' }).click();
-  await page.getByLabel('Desde').fill(f.haceUnaSemana);
-  await page.getByLabel('Hasta').fill(f.haceUnaSemana);
+  await page.getByRole('button', { name: 'Marcar vacaciones' }).click();
+  await llenarFecha(page, 'Desde', f.haceUnaSemana);
+  await llenarFecha(page, 'Hasta', f.haceUnaSemana);
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByTestId('lista-recesos')).toContainText('Receso invernal');
+  await expect(page.getByTestId('lista-recesos')).toContainText('Vacaciones');
   await page.goto('/');
   await expect(olvidadas).toHaveCount(2);
 
@@ -97,7 +98,7 @@ test('notas, estadísticas, receso, clases movidas y extra, duplicar curso', asy
   await olvidadas.first().click();
   await page.getByRole('button', { name: 'Más opciones de la clase' }).click();
   await page.getByRole('menuitem', { name: /Mover a otro día/ }).click();
-  await page.getByLabel('Fecha').fill(f.manana);
+  await llenarFecha(page, 'Fecha', f.manana);
   await page.getByRole('button', { name: 'Mover', exact: true }).click();
   await expect(page.getByText(/Esta clase reemplaza a la del/)).toBeVisible();
   await page.goto('/');
@@ -119,8 +120,8 @@ test('notas, estadísticas, receso, clases movidas y extra, duplicar curso', asy
   await page.getByRole('link', { name: /3° B/ }).first().click();
   await page.getByRole('tab', { name: 'Calendario' }).click();
   await page.getByRole('button', { name: 'Agregar clase extra' }).click();
-  await page.getByLabel('Fecha').fill(f.hoy);
-  await page.getByLabel('Hora').fill('09:00');
+  await llenarFecha(page, 'Fecha', f.hoy);
+  await llenarHora(page, 'Hora', '09:00');
   await page.getByLabel('Duración (min)').fill('60');
   await page.getByRole('button', { name: 'Agregar', exact: true }).click();
   await expect(page.getByText('Clase extra', { exact: true })).toBeVisible();

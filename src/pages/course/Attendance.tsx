@@ -190,6 +190,7 @@ export default function Attendance() {
         <ClaseExtraDialog
           course={course}
           titulo="Mover clase a otro día"
+          excluir={clase.key}
           descripcion={`La clase del ${formatFecha(clase.fecha, "EEEE d 'de' MMMM")} no va a contar; en su lugar cuenta la del día que elijas.`}
           inicial={{ fecha: '', horaInicio: clase.horaInicio, duracionMin: clase.duracionMin }}
           confirmar="Mover"

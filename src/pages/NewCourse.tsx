@@ -10,11 +10,14 @@ import ColorPicker from '../components/ColorPicker';
 import CountingModeField from '../components/CountingModeField';
 import { useData, useUid } from '../data/contexts';
 import { createCourse } from '../data/writes';
+import AvisoSuperposicion from '../components/AvisoSuperposicion';
+import { superposicionFranjas, type Superposicion } from '../domain/overlap';
 import { COLORES_CURSO } from '../domain/labels';
 import { expandirClases } from '../domain/schedule';
 import { estadisticasCurso } from '../domain/stats';
 import { todayISO } from '../domain/dates';
 import type { ModoConteo } from '../domain/types';
+import CampoFecha from '../components/CampoFecha';
 
 /** En noviembre y diciembre se suele armar el año siguiente. */
 function cicloPorDefecto(hoy = new Date()): number {
@@ -24,11 +27,15 @@ function cicloPorDefecto(hoy = new Date()): number {
 export default function NewCourse() {
   const uid = useUid();
   const navigate = useNavigate();
-  const { courses, profile, recesos } = useData();
+  const { courses, profile, recesos, schedules } = useData();
   const ciclo = cicloPorDefecto();
 
   const [nombre, setNombre] = useState('');
-  const [materia, setMateria] = useState('');
+  // Por defecto, la materia del último curso creado (se recalcula cuando cargan los cursos).
+  const [materiaElegida, setMateria] = useState<string | null>(null);
+  const ultimo = courses.reduce<(typeof courses)[number] | null>((m, c) => (!m || c.creadoEn > m.creadoEn ? c : m), null);
+  const materia = materiaElegida ?? ultimo?.materia ?? '';
+  const [superposiciones, setSuperposiciones] = useState<Superposicion[] | null>(null);
   const [escuela, setEscuela] = useState('');
   const [fechaInicio, setFechaInicio] = useState(`${ciclo}-03-01`);
   const [fechaFin, setFechaFin] = useState(`${ciclo}-12-15`);
@@ -53,6 +60,15 @@ export default function NewCourse() {
   function guardar(e: FormEvent) {
     e.preventDefault();
     if (!nombre.trim() || !fechasOk || !franjasOk) return;
+    const otros = courses
+      .filter((c) => !c.archivadoEn && schedules[c.id])
+      .map((c) => ({ course: c, slots: schedules[c.id].slots }));
+    const s = superposicionFranjas(franjas, { desde: fechaInicio, hasta: fechaFin }, otros);
+    if (s.length) setSuperposiciones(s);
+    else crear();
+  }
+
+  function crear() {
     const id = createCourse(
       uid,
       {
@@ -85,16 +101,14 @@ export default function NewCourse() {
                 <TextField label="Escuela" value={escuela} onChange={(e) => setEscuela(e.target.value)} />
               </Stack>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField label="Primer día de clases" type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} required slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField
+                <CampoFecha label="Primer día de clases" value={fechaInicio} onChange={(v) => setFechaInicio(v)} required />
+                <CampoFecha
                   label="Último día de clases"
-                  type="date"
                   value={fechaFin}
-                  onChange={(e) => setFechaFin(e.target.value)}
+                  onChange={(v) => setFechaFin(v)}
                   required
                   error={!fechasOk}
                   helperText={!fechasOk ? 'Tiene que ser posterior al primer día' : ' '}
-                  slotProps={{ inputLabel: { shrink: true } }}
                 />
               </Stack>
               <div>
@@ -150,6 +164,7 @@ export default function NewCourse() {
           </Button>
         </Stack>
       </Stack>
+      <AvisoSuperposicion superposiciones={superposiciones} confirmar="Crear igual" onConfirm={crear} onClose={() => setSuperposiciones(null)} />
     </Page>
   );
 }

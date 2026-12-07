@@ -37,7 +37,9 @@ import { addReceso, deleteReceso } from '../data/writes';
 import { formatDuracion, formatFecha, formatFechaLarga, todayISO } from '../domain/dates';
 import { ESTADOS_CLASE } from '../domain/labels';
 import { enReceso } from '../domain/schedule';
+import { compararNombres } from '../domain/courseOrder';
 import type { ISODate, Receso } from '../domain/types';
+import CampoFecha from '../components/CampoFecha';
 
 export default function GeneralCalendar() {
   const uid = useUid();
@@ -58,12 +60,14 @@ export default function GeneralCalendar() {
     return m;
   }, [clases, anio, hoy]);
 
-  const delDia = dia ? clases.filter((c) => c.fecha === dia) : [];
+  const delDia = dia
+    ? clases.filter((c) => c.fecha === dia).sort((a, b) => a.horaInicio.localeCompare(b.horaInicio) || compararNombres(a.course.nombre, b.course.nombre))
+    : [];
   const recesoDelDia = dia ? recesos.find((r) => r.desde <= dia && dia <= r.hasta) : undefined;
   const recesosDelAnio = recesos
     .filter((r) => r.desde.startsWith(String(anio)) || r.hasta.startsWith(String(anio)))
     .sort((a, b) => a.desde.localeCompare(b.desde));
-  const activos = courses.filter((c) => !c.archivadoEn);
+  const activos = courses.filter((c) => !c.archivadoEn).sort((a, b) => compararNombres(a.nombre, b.nombre));
   const rango = mesesConCursos(activos, anio);
 
   return (
@@ -89,10 +93,10 @@ export default function GeneralCalendar() {
           <Stack direction="row" sx={{ alignItems: 'center', mb: 1, gap: 1 }}>
             <BeachAccessOutlined color="action" />
             <Typography variant="h6" sx={{ flexGrow: 1 }}>
-              Receso invernal
+              Vacaciones
             </Typography>
             <Button startIcon={<AddIcon />} onClick={() => setNuevoReceso(true)}>
-              Marcar receso
+              Marcar vacaciones
             </Button>
           </Stack>
           <Typography variant="body2" color="text.secondary">
@@ -171,7 +175,7 @@ export default function GeneralCalendar() {
                 setNuevoReceso(true);
               }}
             >
-              Marcar receso desde este día
+              Marcar vacaciones desde este día
             </Button>
           )}
           <Button onClick={() => setDia(null)}>Cerrar</Button>
@@ -229,29 +233,27 @@ function RecesoDialog({
   onClose: () => void;
   onSave: (r: Omit<Receso, 'id'>) => void;
 }) {
-  const [nombre, setNombre] = useState('Receso invernal');
+  const [nombre, setNombre] = useState('Vacaciones');
   const [desde, setDesde] = useState(desdeInicial);
   const [hasta, setHasta] = useState('');
   const valido = nombre.trim() && desde && hasta && desde <= hasta;
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>Marcar receso</DialogTitle>
+      <DialogTitle>Marcar vacaciones</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <TextField label="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-          <TextField label="Desde" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField
+          <CampoFecha label="Desde" value={desde} onChange={(v) => setDesde(v)} />
+          <CampoFecha
             label="Hasta"
-            type="date"
             value={hasta}
-            onChange={(e) => setHasta(e.target.value)}
+            onChange={(v) => setHasta(v)}
             error={!!hasta && hasta < desde}
             helperText={hasta && hasta < desde ? 'Tiene que ser posterior a "Desde"' : 'Último día sin clases (inclusive).'}
-            slotProps={{ inputLabel: { shrink: true } }}
           />
           <Box>
             <Typography variant="body2" color="text.secondary">
-              Aplica a todos tus cursos. Lo que hayas registrado en esos días no se borra: si eliminás el receso, vuelve a aparecer.
+              Aplica a todos tus cursos. Lo que hayas registrado en esos días no se borra: si eliminás las vacaciones, vuelve a aparecer.
             </Typography>
           </Box>
         </Stack>
