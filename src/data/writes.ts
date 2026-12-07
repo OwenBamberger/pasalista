@@ -7,7 +7,7 @@ import { db } from '../lib/firebase';
 import { track } from '../lib/sync';
 import { dividirFranja, extraKey } from '../domain/schedule';
 import type { ColumnaNota, ValorNota } from '../domain/grades';
-import type { Clase, ClaseExtra, Course, ISODate, Profile, Receso, SessionDoc, Slot, Student } from '../domain/types';
+import type { Clase, ClaseExtra, Course, ISODate, MotivoSuspension, Profile, Receso, SessionDoc, Slot, Student } from '../domain/types';
 import { courseRef, coursesCol, extrasCol, recesosCol, sessionsCol, slotsCol, studentsCol, userRef } from './refs';
 
 function sinId<T extends { id: string }>(obj: T): Omit<T, 'id'> {
@@ -180,6 +180,28 @@ export function moveClase(
   batch.set(doc(sessionsCol(uid, courseId), clase.key), movida);
   track(batch.commit());
   return extraKey({ id: extraRef.id, fecha: destino.fecha });
+}
+
+/** Registra varias clases (de cualquier curso) como suspendidas, en una sola escritura. */
+export function suspenderClases(uid: string, clases: { courseId: string; clase: Clase }[], motivo: MotivoSuspension) {
+  const batch = writeBatch(db);
+  const ahora = new Date().toISOString();
+  for (const { courseId, clase } of clases) {
+    const registro: Omit<SessionDoc, 'id'> = {
+      fecha: clase.fecha,
+      horaInicio: clase.horaInicio,
+      duracionMin: clase.duracionMin,
+      origen: clase.origen,
+      slotId: clase.slotId,
+      estado: 'suspendida',
+      motivoSuspension: motivo,
+      causaAusenciaDocente: null,
+      ausencias: {},
+      tomadaEn: ahora,
+    };
+    batch.set(doc(sessionsCol(uid, courseId), clase.key), registro);
+  }
+  track(batch.commit());
 }
 
 // ---------- Recesos ----------

@@ -10,6 +10,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { theme } from './theme';
 import { AuthProvider } from './data/Providers';
 import App from './App';
+import LetraGlobal from './components/LetraGlobal';
 
 registerSW({ immediate: true });
 
@@ -17,6 +18,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <LetraGlobal />
       <LocalizationProvider
         dateAdapter={AdapterDateFns}
         adapterLocale={es}

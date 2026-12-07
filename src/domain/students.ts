@@ -1,4 +1,4 @@
-import type { OrdenAlumnos, Student } from './types';
+import type { FormatoNombre, OrdenAlumnos, Student } from './types';
 
 const collator = new Intl.Collator('es', { sensitivity: 'base' });
 
@@ -14,10 +14,10 @@ export function ordenarAlumnos<T extends Student>(students: T[], orden: OrdenAlu
   return copia.sort(compararAlfabetico);
 }
 
-export function nombreCompleto(s: Pick<Student, 'apellido' | 'nombre'>): string {
+export function nombreCompleto(s: Pick<Student, 'apellido' | 'nombre'>, formato: FormatoNombre = 'apellidoNombre'): string {
   if (!s.apellido) return s.nombre;
   if (!s.nombre) return s.apellido;
-  return `${s.apellido}, ${s.nombre}`;
+  return formato === 'nombreApellido' ? `${s.nombre} ${s.apellido}` : `${s.apellido}, ${s.nombre}`;
 }
 
 /** Clave para detectar duplicados: sin tildes, mayúsculas ni espacios extra. */

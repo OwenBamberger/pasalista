@@ -1,5 +1,7 @@
 import type { ColumnaNota, ValorNota } from './grades';
 
+import type { OpcionesPdf } from './pdfOptions';
+
 /** Fecha local en formato `yyyy-MM-dd`. Nunca se guardan timestamps para fechas de clase. */
 export type ISODate = string;
 /** Hora local en formato `HH:mm`. */
@@ -7,6 +9,8 @@ export type HoraLocal = string;
 
 export type ModoConteo = 'porHora' | 'porDia';
 export type OrdenAlumnos = 'alfabetico' | 'manual';
+export type FormatoNombre = 'apellidoNombre' | 'nombreApellido';
+export type TamanoLetra = 'chica' | 'normal' | 'grande' | 'muyGrande';
 
 export interface Course {
   id: string;
@@ -26,6 +30,10 @@ export interface Course {
   columnasNota?: ColumnaNota[];
   /** Último día del 1.er cuatrimestre (para separar estadísticas). Si falta, se usa el 31 de julio. */
   finPrimerCuatrimestre?: ISODate;
+  /** Cómo se muestran los nombres de los alumnos. Si falta, "Apellido, Nombre". No cambia el orden. */
+  formatoNombre?: FormatoNombre;
+  /** Qué tablas y filas se incluyen en el PDF de estadísticas (ver `domain/pdfOptions.ts`). */
+  opcionesPdf?: OpcionesPdf;
 }
 
 export interface Student {
@@ -122,4 +130,6 @@ export interface Profile {
   modoConteoDefault: ModoConteo;
   /** Columnas de notas que copian los cursos nuevos. */
   plantillaNotas?: ColumnaNota[];
+  /** Tamaño de letra elegido; sigue a la cuenta en todos los dispositivos. */
+  tamanoLetra?: TamanoLetra;
 }

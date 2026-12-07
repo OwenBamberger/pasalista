@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AppBar,
   Box,
@@ -25,6 +25,8 @@ import PersonOutline from '@mui/icons-material/PersonOutlined';
 import { Link as RouterLink, Outlet, useLocation } from 'react-router';
 import { useCursosOrdenados } from '../data/useCursosOrdenados';
 import { usePref } from '../lib/prefs';
+import { useTamanoLetra } from '../lib/tamanoLetra';
+import { useData } from '../data/contexts';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import ExpandLess from '@mui/icons-material/ExpandLess';
 import CourseAvatar from './CourseAvatar';
@@ -48,6 +50,14 @@ export default function AppShell() {
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
   const [abierto, setAbierto] = useState(false);
   const { pathname } = useLocation();
+  // El tamaño de letra sigue a la cuenta: si se cambió en otro dispositivo, se aplica acá también.
+  const { profile } = useData();
+  const [tamanoLetra, setTamanoLetra] = useTamanoLetra();
+  useEffect(() => {
+    if (profile?.tamanoLetra && profile.tamanoLetra !== tamanoLetra) setTamanoLetra(profile.tamanoLetra);
+    // Sólo cuando cambia el perfil: el cambio local ya se guarda en los dos lados.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.tamanoLetra]);
   const activos = useCursosOrdenados();
   const [todos, setTodos] = usePref<boolean>('menuTodosLosCursos', false, true);
   // A partir de 8 cursos se ocultan los demás; el curso abierto se muestra siempre.

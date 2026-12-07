@@ -36,6 +36,11 @@ export function formatFecha(s: ISODate, pattern = 'dd/MM/yyyy'): string {
   return format(parseDate(s), pattern, { locale: es });
 }
 
+/** Primera letra en mayúscula ("martes 03/11" → "Martes 03/11"). */
+export function capitalizar(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 /** "martes 10 de marzo de 2027" */
 export function formatFechaLarga(s: ISODate): string {
   return format(parseDate(s), "EEEE d 'de' MMMM 'de' yyyy", { locale: es });

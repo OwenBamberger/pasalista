@@ -3,7 +3,8 @@
 > Documento de diseño. Creado el 05/12/2026; actualizado el 06/12/2026 con las decisiones confirmadas.
 >
 > **Estado:** Fases 0 a 3 implementadas (base, asistencia, notas y estadísticas con PDF, calendario general con
-> receso, clases extra y movidas, duplicar curso). Pendiente de la Fase 3: feriados nacionales sugeridos. Próxima: Fase 4.
+> vacaciones, clases extra y movidas, duplicar curso, feriados sugeridos), más los ajustes después de la prueba
+> (fechas, pantallas chicas, tamaño de letra, formato de nombres y PDF configurable). Próxima: Fase 4.
 
 ---
 
@@ -160,12 +161,14 @@ Toda la lógica crítica está en funciones puras con tests (`src/domain/`):
 ## 6. Modelo de datos (Firestore)
 
 ```
-users/{uid}                        nombre, modoConteoDefault, plantillaNotas (columnas para cursos nuevos)
+users/{uid}                        nombre, modoConteoDefault, plantillaNotas (columnas para cursos nuevos),
+                                   tamanoLetra ('chica'|'normal'|'grande'|'muyGrande')
 users/{uid}/recesos/{id}           nombre, desde, hasta   (valen para todos los cursos)
 users/{uid}/courses/{courseId}     nombre, materia, escuela, cicloLectivo, color, fechaInicio, fechaFin,
                                    modoConteo ('porHora'|'porDia'), ordenAlumnos ('alfabetico'|'manual'),
                                    archivadoEn, creadoEn, finPrimerCuatrimestre (por defecto 31/7),
-                                   columnasNota: [{ id, nombre, tipo ('numerica'|'texto'), cuatrimestre, cuentaPromedio }]
+                                   columnasNota: [{ id, nombre, tipo ('numerica'|'texto'), cuatrimestre, cuentaPromedio }],
+                                   formatoNombre ('apellidoNombre'|'nombreApellido'), opcionesPdf (tablas y líneas del PDF)
   …/students/{id}                  apellido, nombre, posicion, fechaAlta, fechaBaja, notas: { [columnaId]: número | texto }
   …/slots/{id}                     diaSemana (1=lunes…7), horaInicio 'HH:mm', duracionMin,
                                    vigenteDesde, vigenteHasta   (null = sigue las fechas del curso)
@@ -260,7 +263,10 @@ Claves del diseño:
 - Receso invernal en el calendario general: un rango para todos los cursos, resta de previstas y reales.
 - Clases extra (desde el calendario del curso o la asistencia) y clases movidas a otro día, con deshacer.
 - Duplicar curso para otro año (horarios vigentes, columnas de notas y, opcionalmente, alumnos).
-- Pendiente: feriados nacionales sugeridos.
+- Feriados nacionales sugeridos (`domain/feriados.ts`): inamovibles, Carnaval y Viernes Santo calculados desde la
+  Pascua, trasladables con la regla del art. 6 de la Ley 27.399 y una tabla por año con los traslados oficiales,
+  puentes turísticos y feriados extraordinarios (2026 cargado; 2027 sin decreto todavía al 7/12/2026).
+  Hay que agregar cada año los días que fije el Gobierno.
 
 ### ✅ Ajustes después de la prueba (fechas, vacaciones y pantallas chicas)
 - Fechas en día/mes/año y horas en 24 h en toda la app (`CampoFecha` y `CampoHora`, con `@mui/x-date-pickers`),
@@ -275,6 +281,14 @@ Claves del diseño:
 - Mis cursos: orden por nombre (natural: "3° B" antes que "10° A") o por horario, y tarjetas grandes o compactas
   (`domain/courseOrder.ts`, preferencias por dispositivo en `lib/prefs.ts`).
 - Mayúscula inicial al pegar o agregar alumnos, y botón para ver la contraseña.
+
+### ✅ Letra, nombres, PDF y feriados
+- Tamaño de letra en Perfil (87,5 %, 100 %, 112,5 % y 125 % del tamaño base): `Profile.tamanoLetra`, copiado en
+  el dispositivo para aplicarlo antes de cargar los datos.
+- Formato de nombres por curso: `Course.formatoNombre` ('apellidoNombre' | 'nombreApellido'); no cambia el orden.
+- PDF: "Clases previstas hasta hoy (fecha)", días con mayúscula, "Próxima" y "Vacaciones" en la leyenda.
+- Modificar PDF: `Course.opcionesPdf` (`domain/pdfOptions.ts`) guarda las tablas apagadas y las líneas quitadas.
+- Aviso de feriado en la página principal con Suspender (escritura en lote) u Omitir.
 
 ### Fase 4 — Extras
 - Importar CSV/Sheets; luego API de Google Classroom.

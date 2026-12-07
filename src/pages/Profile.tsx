@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { signOut } from 'firebase/auth';
 import Page from '../components/Page';
@@ -9,6 +9,8 @@ import { auth } from '../lib/firebase';
 import { useSyncState } from '../lib/sync';
 import { useAuth, useData, useUid } from '../data/contexts';
 import { saveProfile } from '../data/writes';
+import { ESCALA_LETRA, NOMBRES_TAMANO, useTamanoLetra } from '../lib/tamanoLetra';
+import type { TamanoLetra } from '../domain/types';
 
 export default function Profile() {
   const uid = useUid();
@@ -18,6 +20,7 @@ export default function Profile() {
   const [nombre, setNombre] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
   const valorNombre = nombre ?? profile?.nombre ?? '';
+  const [tamanoLetra, setTamanoLetra] = useTamanoLetra();
 
   return (
     <Page titulo="Perfil" maxWidth={640}>
@@ -40,6 +43,39 @@ export default function Profile() {
               )}
               <TextField label="Email" value={user?.email ?? ''} disabled />
             </Stack>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>
+              Tamaño de letra
+            </Typography>
+            <ToggleButtonGroup
+              exclusive
+              fullWidth
+              value={tamanoLetra}
+              onChange={(_, t: TamanoLetra | null) => {
+                if (!t) return;
+                setTamanoLetra(t);
+                saveProfile(uid, { tamanoLetra: t });
+              }}
+              aria-label="Tamaño de letra"
+              data-testid="tamano-letra"
+            >
+              {(Object.keys(ESCALA_LETRA) as TamanoLetra[]).map((t) => (
+                <ToggleButton key={t} value={t} aria-label={NOMBRES_TAMANO[t]} sx={{ flexDirection: 'column', py: 1, px: 0.5, minWidth: 0 }}>
+                  <Box component="span" sx={{ fontSize: `${(ESCALA_LETRA[t] / 100) * 1.25}rem`, fontWeight: 700, lineHeight: 1.2 }} aria-hidden>
+                    Aa
+                  </Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', lineHeight: 1.3 }}>
+                    {NOMBRES_TAMANO[t]}
+                  </Box>
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Cambia el tamaño de todos los textos de la app en este y en tus otros dispositivos.
+            </Typography>
           </CardContent>
         </Card>
         <Card>

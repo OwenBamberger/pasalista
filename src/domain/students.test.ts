@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capitalizarNombre, ordenarAlumnos, parsearLista } from './students';
+import { capitalizarNombre, nombreCompleto, ordenarAlumnos, parsearLista } from './students';
 import type { Student } from './types';
 
 const s = (id: string, apellido: string, nombre: string, posicion: number): Student => ({
@@ -64,5 +64,14 @@ describe('capitalizarNombre', () => {
       'Pérez, Juan',
       'López, María',
     ]);
+  });
+});
+
+describe('nombreCompleto con formato', () => {
+  it('muestra "Apellido, Nombre" por defecto y "Nombre Apellido" si se pide', () => {
+    const s = { apellido: 'Pérez', nombre: 'Juan' };
+    expect(nombreCompleto(s)).toBe('Pérez, Juan');
+    expect(nombreCompleto(s, 'nombreApellido')).toBe('Juan Pérez');
+    expect(nombreCompleto({ apellido: '', nombre: 'Juan' }, 'nombreApellido')).toBe('Juan');
   });
 });
